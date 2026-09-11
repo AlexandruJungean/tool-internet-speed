@@ -1,0 +1,14 @@
+# PLANNING ONLY — intentionally non-runnable until a Next.js scaffold exists.
+#
+# Future build:
+#   command = "npm ci --ignore-scripts && npm run build"
+#   NODE_VERSION = "22"
+#
+# Global headers:
+#   X-Content-Type-Options: nosniff
+#   Referrer-Policy: strict-origin-when-cross-origin
+#   X-Frame-Options: DENY
+#   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+#
+# Measurement endpoints must never log client IPs together with raw results
+# in public artifacts. Rate-limit tests; bandwidth egress can cost money.
