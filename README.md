@@ -6,7 +6,7 @@ ISP lab result.
 
 **Planned URL:** <https://speed.alexjungean.com>
 **Local WSL path:** `~/projects/tool-internet-speed`
-**GitHub:** `git@github.com:AlexandruJungean/tool-internet-speed.git`
+**GitHub:** `https://github.com/AlexandruJungean/tool-internet-speed.git`
 **Status:** planning/documentation scaffold; application code is not started
 
 > Start a test. See download, upload, and ping.
@@ -36,7 +36,7 @@ ISP lab result.
 
 Next.js App Router, TypeScript, Tailwind CSS, Netlify for the UI. Measurement
 host is a Phase 0 decision and needs explicit approval before provisioning
-(see `docs/ARCHITECTURE.md`). Git origin stays SSH.
+(see `docs/ARCHITECTURE.md`). Git origin stays HTTPS.
 
 ## Read first
 

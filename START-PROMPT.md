@@ -16,7 +16,7 @@ Read `README.md`, `IMPLEMENTATION-PLAN.md`, and every file under `docs/`.
 Hard constraints:
 
 - Next.js App Router + TypeScript + Tailwind CSS + Netlify (UI)
-- Git origin remains `git@github.com:AlexandruJungean/tool-internet-speed.git`
+- Git origin remains `https://github.com/AlexandruJungean/tool-internet-speed.git`
 - Production domain: `https://speed.alexjungean.com`
 - Homepage is the tool (`h1.sr-only`). No SEO landing or FAQ above the UI
 - Do not run the throughput test inside a Netlify Function

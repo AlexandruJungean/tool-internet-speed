@@ -13,12 +13,8 @@ DNS: Cloudflare CNAME `speed` → Netlify hostname after the site exists.
 Measurement host DNS is separate and needs its own approval.
 
 ```text
-git@github.com:AlexandruJungean/tool-internet-speed.git
+https://github.com/AlexandruJungean/tool-internet-speed.git
 ```
 
-Unlock the WSL SSH key before git operations:
-
-```bash
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
-```
+Remote is HTTPS. Use GitHub CLI (`gh auth login` / `gh auth setup-git`) if
+push asks for credentials.
