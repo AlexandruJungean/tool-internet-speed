@@ -26,7 +26,7 @@ export function errorCopy(kind: MeasurementErrorKind): string {
     case "rate-limited-burst":
       return "Too many tests. Wait a minute and try Start again.";
     case "timeout":
-      return "The download timed out. Check your connection and try Start again.";
+      return "The test timed out. Check your connection and try Start again.";
     case "blocked":
       return "The measurement host is blocked. Try again later.";
     case "cap-check":

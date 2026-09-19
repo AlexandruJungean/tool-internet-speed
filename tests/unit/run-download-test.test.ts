@@ -33,6 +33,9 @@ describe("runDownloadOnly", () => {
       if (url.includes("/session")) {
         return new Response(JSON.stringify(sessionJson()), { status: 200 });
       }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
       if (url.includes("bytes=262144")) {
         return new Response(streamOf(262144), { status: 200 });
       }
@@ -62,7 +65,9 @@ describe("runDownloadOnly", () => {
     expect(result.bytes).toBe(12_500_000);
     expect(result.elapsedSeconds).toBe(1);
     expect(result.regionLabel).toBe("Cloudflare edge IAD");
-    expect(fetchWithFlag).toHaveBeenCalledTimes(3);
+    expect(result.latencyMs).toBe(0);
+    expect(result.jitterMs).toBe(0);
+    expect(fetchWithFlag).toHaveBeenCalledTimes(10);
   });
 
   it("maps a daily 429 to rate-limited-daily", async () => {
@@ -109,6 +114,9 @@ describe("runDownloadOnly", () => {
         sessions += 1;
         return new Response(JSON.stringify(sessionJson()), { status: 200 });
       }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
       if (sessions === 1 && init?.headers && "Authorization" in (init.headers as Record<string, string>)) {
         return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
       }
@@ -134,4 +142,37 @@ describe("runDownloadOnly", () => {
     expect(result.downloadMbps).toBe(10);
     expect(sessions).toBe(2);
   });
+
+  it("scores latency from resource timing after discarding the first ping", async () => {
+    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(sessionJson()), { status: 200 });
+      }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
+      return new Response(streamOf(12_500_000), { status: 200 });
+    });
+
+    const rtts = [40, 10, 12, 11, 13, 10, 14];
+    const result = await runDownloadOnly("https://speed-measure.example", {
+      fetch: fetchFn as typeof fetch,
+      now: (() => {
+        let t = 0;
+        return () => {
+          t += 500;
+          return t;
+        };
+      })(),
+      resourceTiming(url) {
+        const n = Number(new URL(url).searchParams.get("n"));
+        return { requestStart: 0, responseStart: rtts[n] ?? 0 };
+      },
+    });
+
+    expect(result.latencyMs).toBe(12);
+    expect(result.jitterMs).toBeCloseTo(2.4);
+  });
 });
+

@@ -11,8 +11,8 @@ the product name. No hero, FAQ, keyword blocks, or pair-landing routes.
 
 Honest metadata in `layout.tsx` is enough (title, description, canonical).
 Do not invent usage counts or “best online speed test” claims. Do not
-describe the live tool as a full down/up/ping test while Phase 1 is
-download-only.
+describe the live tool as a full down/up/ping test while upload is
+not scored.
 
 `robots.txt` allows `/` and points at `https://speed.alexjungean.com/sitemap.xml`
 (`/`, `/privacy`, `/terms`, `/cookies`, `/legal`).

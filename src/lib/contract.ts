@@ -4,6 +4,7 @@ export const DOWNLOAD_MAX_BYTES = 25 * 1024 * 1024;
 export const WARMUP_DOWNLOAD_BYTES = 256 * 1024;
 export const CLIENT_PHASE_TIMEOUT_MS = 20_000;
 export const SESSION_TTL_MS = 45_000;
+export const PING_SAMPLES = 7;
 
 export const DEFAULT_MEASUREMENT_BASE_URL = "https://speed-measure.alexandrujungean.workers.dev";
 

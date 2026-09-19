@@ -17,6 +17,7 @@ export interface Env {
   SESSION_HMAC_KEY: string;
   SESSION_RL: RateLimiter;
   DOWN_RL: RateLimiter;
+  PING_RL: RateLimiter;
   ASSETS: AssetFetcher;
 }
 

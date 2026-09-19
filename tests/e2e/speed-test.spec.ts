@@ -47,6 +47,10 @@ async function mockMeasurement(page: Page, colo = "IAD", bytes = 125_000) {
       });
       return;
     }
+    if (url.includes("/ping")) {
+      await route.fulfill({ status: 204, headers: cors });
+      return;
+    }
     await route.fulfill({ status: 404, headers: cors, body: "not found" });
   });
 }
@@ -82,6 +86,10 @@ test("a second Start replaces the previous colo, it does not average", async ({ 
         headers: { ...cors, "Content-Type": "application/json" },
         body: JSON.stringify(sessionBody(colo)),
       });
+      return;
+    }
+    if (request.url().includes("/ping")) {
+      await route.fulfill({ status: 204, headers: cors });
       return;
     }
     await route.fulfill({

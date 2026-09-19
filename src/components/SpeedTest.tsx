@@ -12,7 +12,7 @@ type UiStatus = "idle" | "running" | "result" | "error" | "rate-limited";
 
 type UiState = {
   status: UiStatus;
-  runningPhase?: "download";
+  runningPhase?: "download" | "latency";
   liveMbps: number | null;
   result: DownloadTestResult | null;
   errorKind: MeasurementErrorKind | null;
@@ -67,7 +67,14 @@ export function SpeedTest({
             return;
           }
           if (progress.phase === "download") {
-            setState((current) => ({ ...current, liveMbps: progress.mbps }));
+            setState((current) => ({
+              ...current,
+              runningPhase: "download",
+              liveMbps: progress.mbps,
+            }));
+          }
+          if (progress.phase === "latency") {
+            setState((current) => ({ ...current, runningPhase: "latency" }));
           }
         },
       });
@@ -105,6 +112,12 @@ export function SpeedTest({
       : running && state.liveMbps !== null
         ? formatMbps(state.liveMbps)
         : "—";
+  const latencyDisplay =
+    state.status === "result" && state.result ? String(state.result.latencyMs) : "—";
+  const jitterDisplay =
+    state.status === "result" && state.result && state.result.jitterMs !== null
+      ? Math.round(state.result.jitterMs)
+      : null;
 
   return (
     <div className="flex max-w-3xl flex-col items-start gap-6">
@@ -119,11 +132,15 @@ export function SpeedTest({
       </button>
 
       <p id={hintId} className="text-sm text-text-muted">
-        download · 25 MiB · one Cloudflare edge
+        download · ping · 25 MiB · one Cloudflare edge
       </p>
 
       <div aria-live="polite" className="w-full space-y-4">
-        {running ? <p className="text-sm text-text-secondary">Measuring download…</p> : null}
+        {running ? (
+          <p className="text-sm text-text-secondary">
+            {state.runningPhase === "latency" ? "Measuring latency…" : "Measuring download…"}
+          </p>
+        ) : null}
 
         {showMetrics ? (
           <dl className="grid w-full gap-3 sm:grid-cols-3">
@@ -137,7 +154,10 @@ export function SpeedTest({
             </div>
             <div className="rounded-lg bg-white/[0.03] px-4 py-3">
               <dt className="text-xs text-text-muted">Latency</dt>
-              <dd className="mt-1">{metricValue("—", "ms")}</dd>
+              <dd className="mt-1">{metricValue(latencyDisplay, "ms")}</dd>
+              {jitterDisplay !== null ? (
+                <p className="mt-1 text-xs text-text-muted">jitter {jitterDisplay} ms</p>
+              ) : null}
             </div>
           </dl>
         ) : null}

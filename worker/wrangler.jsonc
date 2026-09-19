@@ -13,7 +13,7 @@
   "kv_namespaces": [
     {
       "binding": "RL",
-      "id": "REPLACE_WITH_SPEED_MEASURE_RL_ID"
+      "id": "f35e8100543842678630a85921ac07e2"
     }
   ],
   "ratelimits": [
@@ -30,6 +30,14 @@
       "namespace_id": "580102",
       "simple": {
         "limit": 4,
+        "period": 60
+      }
+    },
+    {
+      "name": "PING_RL",
+      "namespace_id": "580103",
+      "simple": {
+        "limit": 20,
         "period": 60
       }
     }

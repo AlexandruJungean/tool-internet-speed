@@ -2,13 +2,15 @@ import {
   CLIENT_PHASE_TIMEOUT_MS,
   DOWNLOAD_MAX_BYTES,
   PHASE_MAX_MS,
+  PING_SAMPLES,
   WARMUP_DOWNLOAD_BYTES,
   type SessionResponse,
 } from "@/lib/contract";
+import { displayLatencyMs, jitterMs } from "@/lib/latency";
 import { errorFromResponse, MeasurementError } from "@/lib/measurement-error";
 import { throughputMbps } from "@/lib/throughput";
 
-export type DownloadProgressPhase = "session" | "warmup" | "download";
+export type DownloadProgressPhase = "session" | "warmup" | "download" | "latency";
 
 export type DownloadProgress = {
   phase: DownloadProgressPhase;
@@ -16,17 +18,25 @@ export type DownloadProgress = {
   mbps: number | null;
 };
 
+export type ResourceTimingSample = {
+  requestStart: number;
+  responseStart: number;
+};
+
 export type DownloadTestHooks = {
   fetch?: typeof fetch;
   now?: () => number;
   signal?: AbortSignal;
   onProgress?: (progress: DownloadProgress) => void;
+  resourceTiming?: (url: string) => ResourceTimingSample | null;
 };
 
 export type DownloadTestResult = {
   downloadMbps: number;
   bytes: number;
   elapsedSeconds: number;
+  latencyMs: number;
+  jitterMs: number | null;
   colo: string;
   regionLabel: string;
   testsRemainingToday: number;
@@ -40,6 +50,40 @@ function measurementUrl(baseUrl: string, path: string, query?: Record<string, st
     }
   }
   return url.toString();
+}
+
+function defaultResourceTiming(url: string): ResourceTimingSample | null {
+  if (typeof performance === "undefined" || typeof performance.getEntriesByName !== "function") {
+    return null;
+  }
+  const entries = performance.getEntriesByName(url);
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    const entry = entries[i];
+    if (!entry || entry.entryType !== "resource") {
+      continue;
+    }
+    const timing = entry as PerformanceResourceTiming;
+    if (timing.responseStart > 0 && timing.requestStart >= 0) {
+      return { requestStart: timing.requestStart, responseStart: timing.responseStart };
+    }
+  }
+  return null;
+}
+
+function pingRttMs(
+  url: string,
+  wallMs: number,
+  resourceTiming?: (url: string) => ResourceTimingSample | null,
+): number | null {
+  const timing = resourceTiming?.(url) ?? defaultResourceTiming(url);
+  const rtt =
+    timing && timing.responseStart > 0 && timing.requestStart >= 0
+      ? timing.responseStart - timing.requestStart
+      : wallMs;
+  if (!Number.isFinite(rtt) || rtt < 0) {
+    return null;
+  }
+  return rtt;
 }
 
 async function readDownloadStream(
@@ -68,7 +112,7 @@ async function readDownloadStream(
       }
       const current = options.now();
       if (current - started > options.clientTimeoutMs) {
-        throw new MeasurementError("timeout", "The download timed out. Check your connection and try Start again.");
+        throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
       }
 
       const { done, value } = await reader.read();
@@ -98,7 +142,7 @@ async function readDownloadStream(
 
   const tEnd = options.now();
   if (tFirst === null || bytes <= 0) {
-    throw new MeasurementError("timeout", "The download timed out. Check your connection and try Start again.");
+    throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
   }
   return { bytes, tFirst, tEnd };
 }
@@ -198,10 +242,55 @@ async function runOnce(baseUrl: string, hooks: DownloadTestHooks): Promise<Downl
   });
 
   const elapsedSeconds = (sample.tEnd - sample.tFirst) / 1000;
+
+  hooks.onProgress?.({ phase: "latency", bytes: 0, mbps: null });
+  const pingStarted = now();
+  const pingSamples: number[] = [];
+  for (let i = 0; i < PING_SAMPLES; i += 1) {
+    if (now() - pingStarted > CLIENT_PHASE_TIMEOUT_MS) {
+      throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
+    }
+    const pingUrl = measurementUrl(baseUrl, "/ping", { n: String(i) });
+    const t0 = now();
+    let pingResponse: Response;
+    try {
+      pingResponse = await fetchFn(pingUrl, {
+        headers: auth,
+        signal: hooks.signal,
+        cache: "no-store",
+      });
+    } catch (error) {
+      if (error instanceof MeasurementError || (error instanceof DOMException && error.name === "AbortError")) {
+        throw error;
+      }
+      throw new MeasurementError("blocked", "The measurement host is blocked. Try again later.");
+    }
+    const t1 = now();
+    if (!pingResponse.ok) {
+      throw await errorFromResponse(pingResponse);
+    }
+    try {
+      await pingResponse.arrayBuffer();
+    } catch {
+      // 204 bodies may already be empty.
+    }
+    const rtt = pingRttMs(pingUrl, t1 - t0, hooks.resourceTiming);
+    if (rtt !== null) {
+      pingSamples.push(rtt);
+    }
+  }
+
+  const scored = pingSamples.slice(1);
+  if (scored.length === 0) {
+    throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
+  }
+
   return {
     downloadMbps: throughputMbps(sample.bytes, elapsedSeconds),
     bytes: sample.bytes,
     elapsedSeconds,
+    latencyMs: displayLatencyMs(scored),
+    jitterMs: jitterMs(scored),
     colo: session.colo,
     regionLabel: session.regionLabel,
     testsRemainingToday: session.limits.testsRemainingToday,

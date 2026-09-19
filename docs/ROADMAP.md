@@ -8,19 +8,17 @@
 - [x] Phase 0 measurement contract + cost note
 - [x] Phase 0.5 shared chrome from `tool-compression` (live)
 - [x] Worker Hello World `https://speed-measure.alexandrujungean.workers.dev`
-- [x] Phase 1 Start + download-only (in repo; Worker deploy + UI publish still operator)
+- [x] Phase 1 Start + download-only live (`speed.alexjungean.com` + Worker `/down`)
+- [x] Phase 2 `/ping` + latency UI on Free
 
 ## Next
 
-- [ ] Deploy Worker (`/health`, `/session`, `/down`) over Hello World
-- [ ] Publish UI so production Start is live
-- [ ] Phase 2 `/ping` + latency UI on Free
 - [ ] `/up` only with Workers Paid or a further shrink
 - [ ] Workers Paid only if we want `/up` or a 50 MiB generated `/down`
-- [ ] Rate limits for `/up` and `/ping` in wrangler
+- [x] Rate limits for `/ping` in wrangler
 - [x] `speed.alexjungean.com`
 - [ ] Vanity `speed-measure.alexjungean.com` (postponed; do not move apex NS)
-- [ ] List on alexjungean.com/tools as **Open** (only when live)
+- [ ] List on alexjungean.com/tools as **Open** (operator step; Start is already live)
 
 ## Later
 

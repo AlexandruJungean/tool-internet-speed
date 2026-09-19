@@ -8,6 +8,8 @@ const sample = (mbps: number, colo: string): DownloadTestResult => ({
   downloadMbps: mbps,
   bytes: 12_500_000,
   elapsedSeconds: 1,
+  latencyMs: 12,
+  jitterMs: 2,
   colo,
   regionLabel: `Cloudflare edge ${colo}`,
   testsRemainingToday: 4,
@@ -31,6 +33,8 @@ describe("SpeedTest", () => {
       expect(screen.getByText("100.0")).toBeInTheDocument();
     });
     expect(screen.getByText(/for example IAD/)).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText(/jitter 2 ms/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await waitFor(() => {
@@ -58,7 +62,7 @@ describe("SpeedTest", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await waitFor(() => {
       expect(screen.getByTestId("speed-test-error")).toHaveTextContent(
-        "The download timed out. Check your connection and try Start again.",
+        "The test timed out. Check your connection and try Start again.",
       );
     });
   });

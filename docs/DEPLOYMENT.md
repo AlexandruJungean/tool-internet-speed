@@ -26,14 +26,14 @@ back to `https://speed-measure.alexandrujungean.workers.dev`.
 `netlify.toml` has Node 22 and a build command for a later Git link. Git is
 not connected yet (same as the other static suite tools).
 
-## Worker publish (Phase 1)
+## Worker publish (Phase 1) — done
 
-1. Put the `speed-measure-rl` id in `worker/wrangler.jsonc`.
-2. `npm run worker:deploy` (generates gitignored `payload.bin`, then wrangler).
-3. Stay on Workers Free. Confirm
-   `https://speed-measure.alexandrujungean.workers.dev/health` is 204.
-4. Then publish the UI as above. CORS for local testing is
-   `http://localhost:3000`, not `http://127.0.0.1:3000`.
+`speed-measure-rl` id is in `worker/wrangler.jsonc`. `npm run worker:deploy`
+replaced Hello World. Stay on Workers Free. Confirm
+`https://speed-measure.alexandrujungean.workers.dev/health` is GET 204.
+CORS for local testing is `http://localhost:3000`, not
+`http://127.0.0.1:3000`. Re-run `npm run worker:deploy` after Worker
+changes (it regenerates gitignored `payload.bin`).
 
 ## DNS
 
@@ -41,9 +41,8 @@ not connected yet (same as the other static suite tools).
 NETLIFY record → `speed-alexjungean.netlify.app`. HTTP 301s to HTTPS.
 
 Measurement host is Worker `speed-measure` at
-`https://speed-measure.alexandrujungean.workers.dev`. Phase 1 is a 25 MiB
-static `/down` on Workers Free. The live URL is Hello World until wrangler
-deploy. Vanity
+`https://speed-measure.alexandrujungean.workers.dev`. Phase 2 is a 25 MiB
+static `/down` plus `/ping` on Workers Free. Vanity
 `speed-measure.alexjungean.com` is postponed — Cloudflare Add a site rejects
 subdomains; do not onboard `alexjungean.com`. Clicks:
 [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). Contract:

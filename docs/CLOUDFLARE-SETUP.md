@@ -1,14 +1,12 @@
 # Cloudflare setup
 
-**Done:** Worker `speed-measure` (Hello World, Access off), KV
-`speed-measure-rl` bound as `RL`, secrets `RATE_LIMIT_SALT` and
-`SESSION_HMAC_KEY`. Origin:
-`https://speed-measure.alexandrujungean.workers.dev`. Phase 1 script is in
-`worker/`.
+**Done:** Worker `speed-measure` live (`/health`, `/session`, `/down`), KV
+`speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) bound as `RL`,
+secrets `RATE_LIMIT_SALT` and `SESSION_HMAC_KEY`. Origin:
+`https://speed-measure.alexandrujungean.workers.dev`.
 
-**Not done:** generate `payload.bin`, KV id in wrangler, `npm run worker:deploy`,
-vanity hostname. Workers Paid is **not** required for the 25 MiB static
-download.
+**Not done:** vanity hostname. Workers Paid is **not** required for the 25 MiB
+static download. Phase 2 `/ping` is live. `/up` still needs Paid or a shrink.
 
 The UI stays on Netlify. Do not add zone `alexjungean.com` and do not change
 that domain’s nameservers. Steps below are the record of how we got here.

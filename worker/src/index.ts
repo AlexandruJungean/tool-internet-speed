@@ -106,6 +106,42 @@ async function handleDown(request: WorkerRequest, env: Env): Promise<Response> {
   return downloadFromAsset(env, bytes);
 }
 
+async function handlePing(request: WorkerRequest, env: Env): Promise<Response> {
+  if (!requireSecrets(env)) {
+    return unavailableResponse();
+  }
+
+  const ip = clientIp(request);
+  if (!ip) {
+    return unavailableResponse();
+  }
+
+  let ipHash: string;
+  try {
+    ipHash = await hashIp(env.RATE_LIMIT_SALT, ip);
+  } catch {
+    return unavailableResponse();
+  }
+
+  const token = bearerToken(request);
+  if (!token || !(await verifySession(env.SESSION_HMAC_KEY, token, ipHash))) {
+    return unauthorizedResponse();
+  }
+
+  try {
+    if (!(await allowBurst(env.PING_RL, ipHash))) {
+      return rateLimitedResponse("burst", 60);
+    }
+  } catch {
+    return unavailableResponse();
+  }
+
+  return new Response(null, {
+    status: 204,
+    headers: { "Cache-Control": "no-store, no-cache" },
+  });
+}
+
 export async function handleRequest(request: WorkerRequest, env: Env): Promise<Response> {
   const originHeader = request.headers.get("Origin");
   const origin = allowedOrigin(originHeader);
@@ -133,6 +169,10 @@ export async function handleRequest(request: WorkerRequest, env: Env): Promise<R
 
   if (request.method === "GET" && path === "/down") {
     return withCors(await handleDown(request, env), origin);
+  }
+
+  if (request.method === "GET" && path === "/ping") {
+    return withCors(await handlePing(request, env), origin);
   }
 
   return withCors(new Response("Not found", { status: 404 }), origin);

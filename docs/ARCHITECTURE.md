@@ -7,13 +7,14 @@ Browser `https://speed.alexjungean.com/`
   -> Start
   -> POST /session (Worker + KV)
   -> GET /down (session check, then 25 MiB static asset)
-  -> render download Mbps
-  -> upload + ping wait for Phase 2 / Paid
+  -> GET /ping × 7 (HTTP RTT; first sample discarded)
+  -> render download Mbps + latency ms
+  -> upload waits for Paid
 ```
 
 The Worker script lives in `worker/`. Download is a 25 MiB static asset
-behind `/session`. The live `workers.dev` URL is still Hello World until
-`npm run worker:deploy`.
+behind `/session`. The live `workers.dev` URL serves `/health`, `/session`,
+and `/down`.
 
 ## Why not Netlify Functions for throughput
 

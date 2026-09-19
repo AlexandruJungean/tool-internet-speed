@@ -2,7 +2,7 @@
 
 **Repository:** `tool-internet-speed`
 **Production domain:** `https://speed.alexjungean.com`
-**Status:** Phase 1 coded on Workers Free (Start + 25 MiB static download). Deploy Worker + publish UI next; then Phase 2.
+**Status:** Phase 2 live on Workers Free (Start + 25 MiB download + HTTP latency). Upload waits for Paid.
 **Updated:** 2026-09-19
 
 ## 1. Product decision
@@ -42,10 +42,10 @@ category; their code, brand, and UI are not sources.
 - Phase 0 picked **Cloudflare Worker** (option 1). Caps, Mbps math, HTTP RTT,
   rate limits, and cost are in [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md).
 - Options 2 (VPS) and 3 (download-only CDN) are rejected for MVP.
-- Worker `speed-measure` exists. Phase 1 script is in `worker/`; the live
-  URL is Hello World until deploy. Stay on Workers Free. Do not move
-  `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` is
-  postponed (`docs/CLOUDFLARE-SETUP.md`).
+- Worker `speed-measure` is live on Workers Free
+  (`/health`, `/session`, `/down`, `/ping`). Do not move `alexjungean.com`
+  nameservers. Vanity `speed-measure.alexjungean.com` is postponed
+  (`docs/CLOUDFLARE-SETUP.md`).
 - Never log full client IPs next to results in committed artifacts.
 
 ## 6. Phases
@@ -62,20 +62,19 @@ generated stream is approved.
 Done and published at `https://speed.alexjungean.com`. See
 `docs/SHARED-SUITE.md` and `docs/CURRENT-STATE.md`.
 
-### Phase 1 — coded, not published
+### Phase 1 — live
 
-Start + download-only in this repo, **Workers Free**. Worker script is
-`worker/` (`/health`, `/session`, `/down` via static `payload.bin`, CORS,
-KV daily + session/down burst). UI defaults to
-`https://speed-measure.alexandrujungean.workers.dev`. Replace Hello World
-with `npm run worker:deploy` after the KV id is set. Do not upgrade to
-Paid for this phase. Publish the UI before calling production Start live.
+Start + download-only on **Workers Free**. Worker
+`https://speed-measure.alexandrujungean.workers.dev` serves `/health`,
+`/session`, `/down` (static `payload.bin`). Production UI
+`https://speed.alexjungean.com` runs Start. Do not upgrade to Paid for
+this phase.
 
 ### Phase 2
 
-After production Start is live: `/ping` + latency/jitter in the UI, still on
-Workers Free. **Do not implement `/up` on Free.** Upload needs Paid or a
-later shrink. Still no `/tools` row until Start is real.
+**Done** on Free: `/ping` + latency/jitter in the UI. **Do not implement
+`/up` on Free.** Upload needs Paid or a later shrink. Listing on `/tools`
+is a separate operator step.
 
 ## 7. Definition of done
 
