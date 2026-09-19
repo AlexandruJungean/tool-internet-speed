@@ -16,20 +16,24 @@ Browser `/`
 Functions have short timeouts and small bodies. They cannot host a serious
 download/upload test. UI can live on Netlify; bytes must not.
 
-## Measurement host (Phase 0 pick one)
+## Measurement host (Phase 0 pick)
 
-1. **Cloudflare Worker** — stream download, accept upload, cheap-ish at low
-   volume, still needs a rate limit and cost estimate.
-2. **Small VPS** — full control, you pay the box and egress.
-3. **Download-only CDN file** — weaker product (no upload). Only if 1 and 2
-   are rejected.
+**Picked: Cloudflare Worker.** VPS and download-only CDN are rejected for
+MVP. Contract, caps, and cost:
+[MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
-Do not provision any of these without explicit approval.
+Planned origin (not created): `https://speed-measure.alexjungean.com`.
+UI origin stays `https://speed.alexjungean.com` on Netlify.
+
+Do not provision the Worker, KV, Rate Limiting bindings, or DNS without
+explicit approval.
 
 ## Rate limits and cost
 
-A public speed test is an egress amplifier. Cap duration, payload, and tests
-per IP per day. Fail closed when the cap is hit.
+A public speed test is an egress amplifier. Contract: 50 MiB / 8 s
+download, 25 MiB / 8 s upload, 5 hashed-IP tests per UTC day, fail closed.
+Workers Paid list price is $5/mo; Cloudflare does not bill Worker egress.
+See [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
 ## Independence
 

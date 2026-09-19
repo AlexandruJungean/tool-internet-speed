@@ -11,6 +11,9 @@ You are implementing **Internet Speed Test** in the private repository
 Goal: Phase 0 only per `IMPLEMENTATION-PLAN.md` — measurement contract, cost
 note, and rate limits. Do not provision Workers, DNS, or paid egress.
 
+Phase 0 output (2026-09-19): `docs/MEASUREMENT-CONTRACT.md`. Do not redo it
+unless the pick or the numbers need a revision.
+
 Read `README.md`, `IMPLEMENTATION-PLAN.md`, and every file under `docs/`.
 
 Hard constraints:

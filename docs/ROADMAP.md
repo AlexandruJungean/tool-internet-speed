@@ -5,14 +5,15 @@
 - [x] Private repo `tool-internet-speed`
 - [x] WSL folder `~/projects/tool-internet-speed`
 - [x] Planning docs and URL-first UX contract
-- [ ] Phase 0 measurement contract + cost note
-- [ ] Phase 0/1 application scaffold
+- [x] Phase 0 measurement contract + cost note
+- [ ] Phase 0.5 shared chrome from `tool-compression`
+- [ ] Phase 1 application scaffold
 
 ## Next
 
-- [ ] Approved measurement host
+- [ ] Approved measurement host (`speed-measure.alexjungean.com` Worker)
 - [ ] Download + upload + latency UI
-- [ ] Rate limits
+- [ ] Rate limits (KV daily + binding burst, per contract)
 - [ ] `speed.alexjungean.com`
 - [ ] List on alexjungean.com/tools as **Open** (only when live)
 

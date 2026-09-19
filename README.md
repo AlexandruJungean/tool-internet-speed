@@ -7,7 +7,7 @@ ISP lab result.
 **Planned URL:** <https://speed.alexjungean.com>
 **Local WSL path:** `~/projects/tool-internet-speed`
 **GitHub:** `https://github.com/AlexandruJungean/tool-internet-speed.git`
-**Status:** planning/documentation scaffold; application code is not started
+**Status:** Phase 0 measurement contract written; application code is not started
 
 > Start a test. See download, upload, and ping.
 
@@ -35,8 +35,8 @@ ISP lab result.
 ## Stack
 
 Next.js App Router, TypeScript, Tailwind CSS, Netlify for the UI. Measurement
-host is a Phase 0 decision and needs explicit approval before provisioning
-(see `docs/ARCHITECTURE.md`). Git origin stays HTTPS.
+host is a Cloudflare Worker per `docs/MEASUREMENT-CONTRACT.md` and needs
+explicit approval before provisioning. Git origin stays HTTPS.
 
 ## Read first
 
@@ -45,19 +45,21 @@ host is a Phase 0 decision and needs explicit approval before provisioning
 3. [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md)
 4. [docs/UX-AND-INTERACTION.md](docs/UX-AND-INTERACTION.md)
 5. [docs/SHARED-SUITE.md](docs/SHARED-SUITE.md)
-6. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-7. [docs/SECURITY-AND-PRIVACY.md](docs/SECURITY-AND-PRIVACY.md)
-8. [docs/BRANDING-AND-DESIGN-SYSTEM.md](docs/BRANDING-AND-DESIGN-SYSTEM.md)
-9. [docs/FOOTER-REQUIREMENT.md](docs/FOOTER-REQUIREMENT.md)
-10. [docs/SEO-AND-CONTENT.md](docs/SEO-AND-CONTENT.md)
-11. [docs/TESTING-AND-QUALITY.md](docs/TESTING-AND-QUALITY.md)
-12. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
-13. [docs/ROADMAP.md](docs/ROADMAP.md)
-14. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md)
+6. [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md)
+7. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+8. [docs/SECURITY-AND-PRIVACY.md](docs/SECURITY-AND-PRIVACY.md)
+9. [docs/BRANDING-AND-DESIGN-SYSTEM.md](docs/BRANDING-AND-DESIGN-SYSTEM.md)
+10. [docs/FOOTER-REQUIREMENT.md](docs/FOOTER-REQUIREMENT.md)
+11. [docs/SEO-AND-CONTENT.md](docs/SEO-AND-CONTENT.md)
+12. [docs/TESTING-AND-QUALITY.md](docs/TESTING-AND-QUALITY.md)
+13. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+14. [docs/ROADMAP.md](docs/ROADMAP.md)
+15. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md)
 
 ```bash
 cd ~/projects/tool-internet-speed
 cursor .
 ```
 
-Paste `START-PROMPT.md` into a dedicated conversation to begin Phase 0.
+Phase 0 is on paper. Next conversation: Phase 0.5 chrome, then Phase 1
+after the measurement host is approved.

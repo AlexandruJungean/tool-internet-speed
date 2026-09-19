@@ -23,8 +23,8 @@ Do not promise ISP-lab accuracy or a worldwide server network.
 
 | Claim | Allowed |
 |---|---|
-| Throughput | Browser measurement to this server, in Mbps |
-| Latency | Round-trip to this server, in ms |
+| Throughput | Browser measurement to this Cloudflare Worker, in Mbps |
+| Latency | HTTP RTT to that same Worker, in ms |
 | ISP name / VPN | Not in MVP |
 | Comparison vs neighbors | Not in MVP |
 
