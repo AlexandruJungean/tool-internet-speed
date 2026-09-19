@@ -29,7 +29,8 @@ Hard constraints:
 - UI already defaults to the workers.dev origin;
   `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` in Netlify is optional
 - Do not list on `alexjungean.com/tools` until Start is real
-- Workers Free is 10 ms CPU — `/down` needs Workers Paid ($5/mo)
+- Stay on Workers Free. Download is a 25 MiB static asset. Do not add
+  Workers Paid unless we take upload / a 50 MiB generated stream.
 - Copy chrome already exists; do not recopy from `tool-compression`
 - Other tools → `https://alexjungean.com/tools`
 - Caps, Mbps math, CORS, rate limits: `docs/MEASUREMENT-CONTRACT.md`

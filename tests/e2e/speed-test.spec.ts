@@ -9,7 +9,7 @@ function sessionBody(colo: string) {
     colo,
     regionLabel: `Cloudflare edge ${colo}`,
     limits: {
-      downloadMaxBytes: 52428800,
+      downloadMaxBytes: 26214400,
       uploadMaxBytes: 26214400,
       phaseMaxMs: 8000,
       testsRemainingToday: 4,

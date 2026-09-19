@@ -82,8 +82,9 @@ export default function PrivacyPage() {
             {LEGAL.productName} is a browser speed test. The UI is a static Next.js site hosted by{" "}
             {LEGAL.hostName}. Throughput is not implemented inside a Netlify Function. Start opens a
             short-lived session and measures download throughput against a {LEGAL.measureHostName}{" "}
-            Worker at {LEGAL.measureUrl}. Mbps is computed in this browser from that transfer.
-            Upload and HTTP ping are not scored in the current public build.
+            Worker at {LEGAL.measureUrl}. The public download payload is 25 MiB (Workers Free
+            static asset). Mbps is computed in this browser from that transfer. Upload and HTTP
+            ping are not scored in the current public build.
           </p>
           <p>The Service does not:</p>
           <LegalList
@@ -355,8 +356,9 @@ export default function PrivacyPage() {
           <p>
             Interfața este un site static pe {LEGAL.hostName}. Testul de debit nu rulează într-o
             Funcție Netlify. Start deschide o sesiune scurtă și măsoară descărcarea către un Worker{" "}
-            {LEGAL.measureHostName} la {LEGAL.measureUrl}. Mbps se calculează în acest browser.
-            Încărcarea și ping-ul HTTP nu sunt notate în versiunea publică actuală.
+            {LEGAL.measureHostName} la {LEGAL.measureUrl}. Payload-ul public de descărcare este
+            25 MiB. Mbps se calculează în acest browser. Încărcarea și ping-ul HTTP nu sunt
+            notate în versiunea publică actuală.
           </p>
         </LegalArticle>
         <LegalArticle id="ro-categories" title="3. Categorii de date">

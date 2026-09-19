@@ -17,7 +17,7 @@ See `docs/SHARED-SUITE.md`.
 Compact header
 H1 sr-only (Internet Speed Test)
 Start
-Idle hint: download, upload, latency · one server
+Idle hint: download · 25 MiB · one Cloudflare edge
 ```
 
 ## States

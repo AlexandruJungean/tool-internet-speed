@@ -1,6 +1,6 @@
 /** Client-side copy of docs/MEASUREMENT-CONTRACT.md §3. */
 export const PHASE_MAX_MS = 8_000;
-export const DOWNLOAD_MAX_BYTES = 50 * 1024 * 1024;
+export const DOWNLOAD_MAX_BYTES = 25 * 1024 * 1024;
 export const WARMUP_DOWNLOAD_BYTES = 256 * 1024;
 export const CLIENT_PHASE_TIMEOUT_MS = 20_000;
 export const SESSION_TTL_MS = 45_000;

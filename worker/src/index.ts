@@ -1,6 +1,6 @@
 import { allowedOrigin, withCors } from "./cors";
 import { hashIp } from "./crypto";
-import { downloadResponse, parseDownloadBytes } from "./down";
+import { downloadFromAsset, parseDownloadBytes, PAYLOAD_ASSET } from "./down";
 import {
   allowBurst,
   consumeDailyTest,
@@ -103,7 +103,7 @@ async function handleDown(request: WorkerRequest, env: Env): Promise<Response> {
     return unavailableResponse();
   }
 
-  return downloadResponse(bytes);
+  return downloadFromAsset(env, bytes);
 }
 
 export async function handleRequest(request: WorkerRequest, env: Env): Promise<Response> {
@@ -118,6 +118,10 @@ export async function handleRequest(request: WorkerRequest, env: Env): Promise<R
   }
 
   const path = new URL(request.url).pathname;
+
+  if (path === PAYLOAD_ASSET) {
+    return withCors(new Response("Not found", { status: 404 }), origin);
+  }
 
   if (request.method === "GET" && path === "/health") {
     return withCors(new Response(null, { status: 204 }), origin);

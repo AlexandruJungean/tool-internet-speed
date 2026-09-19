@@ -27,7 +27,7 @@ const idleState: UiState = {
 
 function caveatText(result: DownloadTestResult | null): string {
   const example = result?.colo ? result.colo : "IAD";
-  return `Measured to the nearest Cloudflare edge (for example ${example}), not a multi-server ISP lab and not a certified result.`;
+  return `Measured to the nearest Cloudflare edge (for example ${example}) with a 25 MiB download. Fast links finish quickly and the number is noisier. Not a multi-server ISP lab and not a certified result.`;
 }
 
 function metricValue(value: string, unit: string) {
@@ -119,7 +119,7 @@ export function SpeedTest({
       </button>
 
       <p id={hintId} className="text-sm text-text-muted">
-        download, upload, latency · one server
+        download · 25 MiB · one Cloudflare edge
       </p>
 
       <div aria-live="polite" className="w-full space-y-4">

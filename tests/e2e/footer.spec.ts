@@ -24,7 +24,7 @@ test("homepage is the tool shell, not an SEO landing", async ({ page }) => {
   const heading = page.locator("h1");
   await expect(heading).toHaveText("Internet Speed Test");
   await expect(heading).toHaveClass(/sr-only/);
-  await expect(page.getByText("download, upload, latency · one server")).toBeVisible();
+  await expect(page.getByText("download · 25 MiB · one Cloudflare edge")).toBeVisible();
   await expect(page.getByRole("link", { name: "Other tools" })).toHaveAttribute(
     "href",
     "https://alexjungean.com/tools",

@@ -7,12 +7,17 @@ export interface KvStore {
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
 }
 
+export interface AssetFetcher {
+  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+}
+
 export interface Env {
   RL: KvStore;
   RATE_LIMIT_SALT: string;
   SESSION_HMAC_KEY: string;
   SESSION_RL: RateLimiter;
   DOWN_RL: RateLimiter;
+  ASSETS: AssetFetcher;
 }
 
 export type WorkerRequest = Request & {

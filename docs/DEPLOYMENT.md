@@ -32,8 +32,9 @@ not connected yet (same as the other static suite tools).
 NETLIFY record → `speed-alexjungean.netlify.app`. HTTP 301s to HTTPS.
 
 Measurement host is Worker `speed-measure` at
-`https://speed-measure.alexandrujungean.workers.dev`. Phase 1 code is
-`worker/`; the live URL is Hello World until wrangler deploy. Vanity
+`https://speed-measure.alexandrujungean.workers.dev`. Phase 1 is a 25 MiB
+static `/down` on Workers Free. The live URL is Hello World until wrangler
+deploy. Vanity
 `speed-measure.alexjungean.com` is postponed — Cloudflare Add a site rejects
 subdomains; do not onboard `alexjungean.com`. Clicks:
 [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). Contract:

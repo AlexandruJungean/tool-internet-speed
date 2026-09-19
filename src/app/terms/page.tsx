@@ -56,9 +56,10 @@ export default function TermsPage() {
         <LegalArticle id="en-service" title="3. The Service">
           <p>
             The Service is a free, one-action browser speed test. Start measures download throughput
-            to one {LEGAL.measureHostName} Worker at {LEGAL.measureUrl}. Numbers are browser
-            measurements in Mbps, labelled with the edge colo when the Worker provides it. Upload
-            throughput and HTTP round-trip time are not scored in the current public build.
+            (25 MiB payload) to one {LEGAL.measureHostName} Worker at {LEGAL.measureUrl}. Numbers
+            are browser measurements in Mbps, labelled with the edge colo when the Worker provides
+            it. Upload throughput and HTTP round-trip time are not scored in the current public
+            build.
           </p>
           <LegalList
             items={[

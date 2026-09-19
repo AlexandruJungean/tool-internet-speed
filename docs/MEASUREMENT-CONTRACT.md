@@ -1,12 +1,12 @@
 # Measurement contract (Phase 0)
 
-**Status:** numbers locked; Phase 1 routes are in `worker/`; Hello World until deploy  
-**Picked host:** Cloudflare Worker (option 1)  
+**Status:** Free-plan revision (2026-09-19). Download is a 25 MiB static asset. Upload waits for Paid.  
+**Picked host:** Cloudflare Worker (option 1), **Workers Free**  
 **Updated:** 2026-09-19  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04
 
 This is the source of truth for payload sizes, duration caps, Mbps math,
-latency method, rate limits, and cost. Phase 1 must implement these numbers.
+latency method, rate limits, and cost. Implement these numbers.
 Do not change them without a revision. Do not move `alexjungean.com`
 nameservers.
 
@@ -14,7 +14,7 @@ nameservers.
 
 | Option | Decision | Why |
 |---|---|---|
-| **1. Cloudflare Worker** | **Pick** | Streams download, accepts upload. List price is requests + CPU, not egress. UI DNS stays on Netlify. |
+| **1. Cloudflare Worker** | **Pick** | Download is a static asset (no Worker CPU on the bytes). Upload needs Paid (10 ms Free CPU). UI DNS stays on Netlify. |
 | 2. Small VPS | Rejected for MVP | Full control and a single named city, but you pay the box, patch it, terminate TLS, and eat egress after the host allotment. Revisit only if Cloudflare refuses the workload. |
 | 3. Download-only CDN file | Rejected | No upload. Fails the approved MVP. |
 
@@ -73,7 +73,7 @@ Response `200`:
   "colo": "IAD",
   "regionLabel": "Cloudflare edge IAD",
   "limits": {
-    "downloadMaxBytes": 52428800,
+        "downloadMaxBytes": 26214400,
     "uploadMaxBytes": 26214400,
     "phaseMaxMs": 8000,
     "testsRemainingToday": 4
@@ -92,18 +92,22 @@ Do not store throughput next to the token, the IP, or the hash.
 - `Content-Type: application/octet-stream`
 - `Cache-Control: no-store, no-cache`
 - `X-Content-Type-Options: nosniff`
-- Do not put the payload in the Cache API or CDN cache.
-- Hold one 64 KiB random buffer per isolate (generated once). Stream that
-  buffer repeatedly until `N` bytes. Do not CSPRNG every chunk (CPU).
+- Requires a session. Do not serve `/payload.bin` on the public URL.
+- Payload is a **pregenerated 25 MiB** Worker static asset (`worker/public/payload.bin`).
+  Static-asset requests do not spend the 10 ms Free CPU budget. The Worker
+  only verifies the session, then `ASSETS.fetch()` (Range when `N` is below
+  the file size). Do not generate or copy tens of mebibytes in JavaScript.
 - Stop at `N`. The client aborts at the time cap.
+- Direct `GET /payload.bin` is `404`.
 
 ### Upload (`/up`)
 
-- Stream `request.body` and discard it. Never `arrayBuffer()` / `text()`.
-- Per request max **8 MiB**. Over = `413`.
-- `204` when the stream finishes.
-- Client may send sequential POSTs in one session until the upload byte cap
-  or the phase time cap.
+- **Not on Workers Free.** Discarding an 8–25 MiB body can exceed 10 ms CPU.
+  Phase 2 + Workers Paid, or a later shrink. Do not implement `/up` on Free.
+- When Paid exists: stream `request.body` and discard it. Never
+  `arrayBuffer()` / `text()`. Per request max **8 MiB**. Over = `413`. `204`
+  when the stream finishes. Sequential POSTs until the upload byte cap or
+  the phase time cap.
 
 ### Ping (`/ping`)
 
@@ -126,8 +130,8 @@ No cookies.
 | Constant | Value | Role |
 |---|---|---|
 | `PHASE_MAX_MS` | `8_000` | Client abort for download and for upload. |
-| `DOWNLOAD_MAX_BYTES` | `50 * 1024 * 1024` (50 MiB) | Server clamp on `/down`. Worst-case download per test. |
-| `UPLOAD_MAX_BYTES` | `25 * 1024 * 1024` (25 MiB) | Client total across `/up` POSTs in one session. |
+| `DOWNLOAD_MAX_BYTES` | `25 * 1024 * 1024` (25 MiB) | Static-asset clamp on `/down`. Free-plan file-size max. |
+| `UPLOAD_MAX_BYTES` | `25 * 1024 * 1024` (25 MiB) | Phase 2 + Paid only. Not served on Free. |
 | `UPLOAD_REQUEST_MAX_BYTES` | `8 * 1024 * 1024` (8 MiB) | Server clamp on one `/up`. |
 | `WARMUP_DOWNLOAD_BYTES` | `256 * 1024` | Discarded. Not scored. |
 | `WARMUP_UPLOAD_BYTES` | `64 * 1024` | Discarded. Not scored. |
@@ -137,28 +141,27 @@ No cookies.
 | `DAILY_TESTS_PER_IP` | `5` | UTC day. Fail closed. |
 | `PARALLEL_STREAMS` | `1` | One download stream, sequential uploads. |
 
-A complete Start uses one session and this order:
+A complete **Free / Phase 1** Start uses one session and this order:
 
 1. `POST /session`
-2. Warmup `/down` + warmup `/up` + one `/ping` (all discarded)
+2. Warmup `/down?bytes=262144` (discarded)
 3. Measurement `/down` (abort at `PHASE_MAX_MS` or when `DOWNLOAD_MAX_BYTES` arrive)
-4. Measurement `/up` POSTs until `PHASE_MAX_MS` or `UPLOAD_MAX_BYTES`
-5. Six remaining `/ping` samples
 
-A second Start opens a new session and **replaces** the previous numbers. Do
-not average runs.
+Upload and the remaining pings wait for Phase 2. A second Start opens a new
+session and **replaces** the previous numbers. Do not average runs.
 
-Single-stream TCP will under-read some multi-gigabit paths and is noisier
-above ~500 Mbps because 50 MiB finishes in well under a second. That is an
-accepted MVP limit, not a defect to paper over in the UI.
+Single-stream TCP will under-read some multi-gigabit paths. **25 MiB**
+finishes in well under a second above ~250 Mbps, so the number is noisier
+than a 50 MiB Paid stream. That is an accepted Free-plan limit. Say so in
+the UI.
 
-Cloudflare Free/Pro request-body limit is 100 MB. Upload caps stay far below
-that. Response bodies have no Worker size limit; our download cap is
-self-imposed. Worker memory is 128 MB: stream, do not buffer.
+Worker static assets allow **25 MiB per file** on Free and Paid. Requests to
+those assets do not count against the 10 ms CPU cap. Free is **100,000
+Worker requests / day** (session, health, and the `/down` gate). Static
+bytes themselves are not billed as Worker CPU.
 
-Workers Paid is required. Free is 10 ms CPU per invocation, which is too
-tight for streaming tens of mebibytes of buffer copies. Paid default CPU is
-30 s per invocation; do not raise it.
+Workers Paid ($5/mo) is postponed. It is required for a 50 MiB generated
+stream and for a serious `/up`. Do not raise CPU limits.
 
 ## 4. Mbps formula
 
@@ -279,20 +282,23 @@ Sources:
 - [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) (updated 2026-09-05)
 - [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) (updated 2026-04-21)
 
-Workers Paid is **$5 / month per account** (shared with any other Workers on
-the same account). Included: 10 million requests, 30 million CPU-ms, 10
-million KV reads, 1 million KV writes. Then $0.30 / million requests, $0.02 /
-million CPU-ms, $0.50 / million KV reads, $5 / million KV writes.
+**This revision stays on Workers Free ($0).** Free includes 100,000 Worker
+requests / day and 10 ms CPU per invocation. Static-asset bytes are not
+Worker CPU. KV Free is enough for a hashed daily counter.
+
+Workers Paid is **$5 / month per account** if we later want a 50 MiB
+generated `/down` or a real `/up`. Included then: 10 million requests, 30
+million CPU-ms, 10 million KV reads, 1 million KV writes.
 
 **Cloudflare does not bill Workers data transfer (egress) or throughput.**
-That is the list-price fact. It is not permission to run an unbounded public
-firehose. Residual risk is acceptable-use / account action, not the invoice.
-Caps in §3 and §6 exist for that reason.
+That is the list-price fact. Caps in §3 and §6 still exist for acceptable
+use: a public 25 MiB file can be fetched outside `/session`. The Worker
+must 404 `/payload.bin` and require a session on `/down`.
 
 ### Requests per Start
 
-About **12** Worker invocations: 1 session, 2 downloads, 2–4 uploads, 7
-pings. OPTIONS and `/health` extra.
+Phase 1 on Free: about **3** Worker invocations (1 session, 2 downloads).
+OPTIONS and `/health` extra. A later full Start is about **12**.
 
 | Volume | Tests / month | Requests (×12) | KV writes (×1 `/session`) | Estimated bill |
 |---|---|---|---|---|
@@ -305,9 +311,10 @@ CPU stays in the included 30M ms if `/down` reuses a 64 KiB buffer (expect
 low tens of milliseconds per stream, not seconds). Do not generate fresh
 random for every chunk.
 
-Worst-case payload per allowed test: 50 MiB down + 25 MiB up. At the daily
-cap that is **375 MiB / IP / day**. Dollars stay $5 until request or KV
-overage; the byte caps are what keep a single IP from streaming all day.
+Worst-case payload per allowed UI test on Free: **25 MiB down**. At the
+daily cap that is **125 MiB / IP / day** through `/down`. Direct fetches of
+a leaked asset path are the residual abuse case — hence the 404 on
+`/payload.bin`.
 
 ### What is already on the account vs later
 
@@ -317,10 +324,11 @@ See [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
 
 Still needed before a real `/down`:
 
-1. Workers Paid if the account is still on Free (10 ms CPU).
-2. Replace Hello World with the contract routes. Rate Limiting bindings go
-   in wrangler, not the dashboard.
-3. Vanity `speed-measure.alexjungean.com` stays postponed.
+1. `npm run worker:assets` (writes gitignored `payload.bin`).
+2. Put the KV id in `worker/wrangler.jsonc`.
+3. `npm run worker:deploy`. Rate Limiting bindings go in wrangler.
+4. Vanity `speed-measure.alexjungean.com` stays postponed.
+5. Workers Paid only if we later want upload or a 50 MiB generated stream.
 
 No Netlify throughput, no second region, no paid origin egress.
 

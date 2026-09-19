@@ -13,9 +13,9 @@
 ## Next
 
 - [ ] Deploy Worker contract routes (`/session`, `/down`, `/health`) over Hello World
-- [ ] Workers Paid before a real 50 MiB `/down` (Free = 10 ms CPU)
 - [ ] Publish UI so production Start is live
-- [ ] Phase 2 upload + latency/jitter
+- [ ] Phase 2 upload + latency/jitter (upload needs Workers Paid or a further shrink)
+- [ ] Workers Paid only if we want `/up` or a 50 MiB generated `/down`
 - [ ] Rate limits for `/up` and `/ping` in wrangler
 - [x] `speed.alexjungean.com`
 - [ ] Vanity `speed-measure.alexjungean.com` (postponed; do not move apex NS)

@@ -36,23 +36,47 @@ export class MemoryRateLimit implements RateLimiter {
   }
 }
 
-export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number; downLimit: number }>): Env & {
+export class MemoryAssets {
+  fail = false;
+
+  async fetch(input: RequestInfo | URL): Promise<Response> {
+    if (this.fail) {
+      throw new Error("assets fetch failed");
+    }
+    const request = input instanceof Request ? input : new Request(String(input));
+    const range = request.headers.get("Range");
+    const match = range ? /^bytes=(\d+)-(\d+)$/.exec(range) : null;
+    const start = match ? Number(match[1]) : 0;
+    const end = match ? Number(match[2]) : 1023;
+    const length = end - start + 1;
+    return new Response(new Uint8Array(length), {
+      status: range ? 206 : 200,
+      headers: { "Content-Length": String(length) },
+    });
+  }
+}
+
+export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number; downLimit: number; assets: MemoryAssets }>): Env & {
   kv: MemoryKv;
   sessionRl: MemoryRateLimit;
   downRl: MemoryRateLimit;
+  assets: MemoryAssets;
 } {
   const kv = overrides?.kv ?? new MemoryKv();
   const sessionRl = new MemoryRateLimit(overrides?.sessionLimit ?? 100);
   const downRl = new MemoryRateLimit(overrides?.downLimit ?? 100);
+  const assets = overrides?.assets ?? new MemoryAssets();
   return {
     RL: kv,
     RATE_LIMIT_SALT: "test-rate-limit-salt",
     SESSION_HMAC_KEY: "test-session-hmac-key",
     SESSION_RL: sessionRl,
     DOWN_RL: downRl,
+    ASSETS: assets,
     kv,
     sessionRl,
     downRl,
+    assets,
   };
 }
 

@@ -97,4 +97,17 @@ describe("Worker /down", () => {
     expect(blocked.status).toBe(429);
     expect(await blocked.json()).toEqual({ error: "rate_limited", scope: "burst" });
   });
+
+  it("does not expose the static payload path", async () => {
+    const env = testEnv();
+    const response = await handleRequest(
+      workerRequest("https://speed-measure.example/payload.bin", {
+        method: "GET",
+        origin,
+        ip: "203.0.113.8",
+      }),
+      env,
+    );
+    expect(response.status).toBe(404);
+  });
 });

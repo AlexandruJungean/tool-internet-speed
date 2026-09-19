@@ -8,7 +8,7 @@ ISP lab result.
 **Measurement host:** <https://speed-measure.alexandrujungean.workers.dev>
 **Local WSL path:** `~/projects/tool-internet-speed`
 **GitHub:** `https://github.com/AlexandruJungean/tool-internet-speed.git`
-**Status:** Phase 1 coded (Start + download-only). Worker deploy and UI publish still needed.
+**Status:** Phase 1 coded on Workers Free (Start + 25 MiB static download). Worker deploy and UI publish still needed.
 
 > Start a test. See download, upload, and ping.
 
@@ -68,6 +68,7 @@ Local UI: <http://localhost:3000>
 
 Required scripts: `lint`, `typecheck`, `test`, `test:e2e`, `build`.
 
-Phase 1 is in this tree. Deploy the Worker (`npm run worker:deploy`), then
-publish the UI. Phase 2 is upload + latency. Copy `START-PROMPT.md` into a
-new conversation for that. Do not move `alexjungean.com` nameservers.
+Phase 1 is in this tree on Workers Free (25 MiB static download). Deploy the
+Worker (`npm run worker:deploy`), then publish the UI. Phase 2 is upload +
+latency. Copy `START-PROMPT.md` into a new conversation for that. Do not move
+`alexjungean.com` nameservers.

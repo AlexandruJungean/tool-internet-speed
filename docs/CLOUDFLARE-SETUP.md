@@ -6,8 +6,9 @@
 `https://speed-measure.alexandrujungean.workers.dev`. Phase 1 script is in
 `worker/`.
 
-**Not done:** Workers Paid (needed before real `/down`), wrangler deploy of
-`worker/`, vanity hostname.
+**Not done:** generate `payload.bin`, KV id in wrangler, `npm run worker:deploy`,
+vanity hostname. Workers Paid is **not** required for the 25 MiB static
+download.
 
 The UI stays on Netlify. Do not add zone `alexjungean.com` and do not change
 that domain’s nameservers. Steps below are the record of how we got here.
@@ -15,9 +16,13 @@ that domain’s nameservers. Steps below are the record of how we got here.
 Dashboard: [dash.cloudflare.com](https://dash.cloudflare.com). Left sidebar is
 **Workers & Pages** (sometimes under **Compute**).
 
-## 1. Workers Paid
+## 1. Workers Paid (later only)
 
-Needed: 30 s CPU. Free is 10 ms and cannot stream the test.
+Skip for Phase 1. Free can serve the 25 MiB static `/down`. Paid ($5/mo,
+30 s CPU) is only if we later want a generated 50 MiB stream or `/up`.
+
+Needed for that later work: 30 s CPU. Free is 10 ms and cannot generate or
+copy tens of mebibytes in the Worker.
 
 You are already on **Workers & Pages**. The empty list and **Create
 application** are step 2 — leave them.
@@ -104,8 +109,9 @@ That is the measurement host, not the public tool. The tool stays
 
 **Do**
 
-- Confirm Workers Paid, set the KV namespace id in `worker/wrangler.jsonc`,
-  then `npm run worker:deploy`. Secrets stay in the dashboard.
+- Set the KV namespace id in `worker/wrangler.jsonc`, then
+  `npm run worker:deploy` (runs `worker:assets` first). Secrets stay in
+  the dashboard. Stay on Workers Free.
 - The UI already defaults to this origin. A Netlify
   `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` is optional and only useful as an
   override after `/down` exists.
