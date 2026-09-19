@@ -1,6 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
 const measure = "https://speed-measure.alexandrujungean.workers.dev";
+
+/** Wall time so fixture transfers are not quantized to 0–1 ms. */
+const TRANSFER_MS = 40;
 
 function sessionBody(colo: string) {
   return {
@@ -9,8 +12,8 @@ function sessionBody(colo: string) {
     colo,
     regionLabel: `Cloudflare edge ${colo}`,
     limits: {
-      downloadMaxBytes: 26214400,
-      // Fixture only. Live caps are 48 MiB / 1 MiB — do not exercise those in CI.
+      // Fixture only. Live caps are 25 MiB down / 48 MiB up — do not exercise those in CI.
+      downloadMaxBytes: 65_536,
       uploadMaxBytes: 65_536,
       uploadRequestMaxBytes: 65_536,
       phaseMaxMs: 8000,
@@ -19,29 +22,43 @@ function sessionBody(colo: string) {
   };
 }
 
-async function mockMeasurement(page: Page, colo = "IAD", bytes = 125_000) {
+function corsHeaders(route: Route) {
+  const origin = route.request().headers()["origin"] ?? "http://127.0.0.1:3020";
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  };
+}
+
+async function pause(ms = TRANSFER_MS) {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function mockMeasurement(
+  page: Page,
+  colo: string | (() => string) = "IAD",
+  bytes = 125_000,
+) {
   await page.route(`${measure}/**`, async (route) => {
     const request = route.request();
-    const origin = request.headers()["origin"] ?? "http://127.0.0.1:3020";
-    const cors = {
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    };
+    const cors = corsHeaders(route);
     if (request.method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: cors });
       return;
     }
     const url = request.url();
+    const currentColo = typeof colo === "function" ? colo() : colo;
     if (url.includes("/session")) {
       await route.fulfill({
         status: 200,
         headers: { ...cors, "Content-Type": "application/json" },
-        body: JSON.stringify(sessionBody(colo)),
+        body: JSON.stringify(sessionBody(currentColo)),
       });
       return;
     }
     if (url.includes("/down")) {
+      await pause();
       await route.fulfill({
         status: 200,
         headers: { ...cors, "Content-Type": "application/octet-stream" },
@@ -50,6 +67,9 @@ async function mockMeasurement(page: Page, colo = "IAD", bytes = 125_000) {
       return;
     }
     if (url.includes("/up") || url.includes("/ping")) {
+      if (url.includes("/up")) {
+        await pause();
+      }
       await route.fulfill({ status: 204, headers: cors });
       return;
     }
@@ -87,36 +107,7 @@ test("Start stays above the fold at 360×800", async ({ browser }) => {
 
 test("a second Start replaces the previous colo, it does not average", async ({ page }) => {
   let colo = "IAD";
-  await page.route(`${measure}/**`, async (route) => {
-    const request = route.request();
-    const origin = request.headers()["origin"] ?? "http://127.0.0.1:3020";
-    const cors = {
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    };
-    if (request.method() === "OPTIONS") {
-      await route.fulfill({ status: 204, headers: cors });
-      return;
-    }
-    if (request.url().includes("/session")) {
-      await route.fulfill({
-        status: 200,
-        headers: { ...cors, "Content-Type": "application/json" },
-        body: JSON.stringify(sessionBody(colo)),
-      });
-      return;
-    }
-    if (request.url().includes("/up") || request.url().includes("/ping")) {
-      await route.fulfill({ status: 204, headers: cors });
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      headers: { ...cors, "Content-Type": "application/octet-stream" },
-      body: Buffer.alloc(64_000),
-    });
-  });
+  await mockMeasurement(page, () => colo);
 
   const start = page.getByRole("button", { name: "Start" });
   await page.goto("/");
@@ -159,12 +150,7 @@ test("daily cap shows an actionable rate-limited state", async ({ page }) => {
 test("an upload failure keeps the download number", async ({ page }) => {
   await page.route(`${measure}/**`, async (route) => {
     const request = route.request();
-    const origin = request.headers()["origin"] ?? "http://127.0.0.1:3020";
-    const cors = {
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    };
+    const cors = corsHeaders(route);
     if (request.method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: cors });
       return;
@@ -179,6 +165,7 @@ test("an upload failure keeps the download number", async ({ page }) => {
       return;
     }
     if (url.includes("/down")) {
+      await pause();
       await route.fulfill({
         status: 200,
         headers: { ...cors, "Content-Type": "application/octet-stream" },

@@ -287,7 +287,10 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
     },
   });
 
-  const elapsedSeconds = (sample.tEnd - sample.tFirst) / 1000;
+  // performance.now() can report 0 ms for a tiny fixture body. 1 ms is the
+  // clock quantum we accept rather than throwing a generic Error.
+  const elapsedMs = sample.tEnd - sample.tFirst;
+  const elapsedSeconds = (elapsedMs > 0 ? elapsedMs : 1) / 1000;
 
   const downloadMbps = throughputMbps(sample.bytes, elapsedSeconds);
   const downloadPartial: SpeedTestPartial = {
@@ -386,7 +389,8 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
       if (uploadPhaseStarted === null) {
         uploadPhaseStarted = posted.t0;
       }
-      uploadTransferMs += posted.tEnd - posted.t0;
+      const postedMs = posted.tEnd - posted.t0;
+      uploadTransferMs += postedMs > 0 ? postedMs : 1;
       uploadBytes += chunk;
       const uploadElapsed = uploadTransferMs / 1000;
       let mbps: number | null = null;

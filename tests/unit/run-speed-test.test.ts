@@ -322,6 +322,33 @@ describe("runSpeedTest", () => {
     expect(sessions).toBe(1);
   });
 
+  it("treats a 0 ms scored download as 1 ms", async () => {
+    const fetchFn = mockHost(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(sessionJson()), { status: 200 });
+      }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
+      if (isBdpWarmup(url)) {
+        return new Response(streamOf(WARMUP_DOWNLOAD_BYTES), { status: 200 });
+      }
+      return new Response(streamOf(12_500_000), { status: 200 });
+    });
+
+    const result = await runSpeedTest("https://speed-measure.example", {
+      fetch: fetchFn as typeof fetch,
+      now: () => 0,
+      resourceTiming: () => ({ requestStart: 0, responseStart: 12 }),
+    });
+
+    expect(result.elapsedSeconds).toBe(0.001);
+    expect(result.downloadMbps).toBe(100_000);
+    expect(result.uploadBytes).toBe(1_048_576);
+    expect(result.uploadElapsedSeconds).toBe(0.001);
+  });
+
   it("starts the download clock after the first chunk arrives", async () => {
     const delayMs = 80;
     const fetchFn = mockHost(async (input: RequestInfo | URL) => {
