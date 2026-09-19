@@ -7,7 +7,7 @@ ISP lab result.
 **Planned URL:** <https://speed.alexjungean.com>
 **Local WSL path:** `~/projects/tool-internet-speed`
 **GitHub:** `https://github.com/AlexandruJungean/tool-internet-speed.git`
-**Status:** Phase 0 measurement contract written; application code is not started
+**Status:** Phase 0.5 shared chrome is in the repo; measurement host is not provisioned
 
 > Start a test. See download, upload, and ping.
 
@@ -58,8 +58,14 @@ explicit approval before provisioning. Git origin stays HTTPS.
 
 ```bash
 cd ~/projects/tool-internet-speed
-cursor .
+npm install
+npm run dev
 ```
 
-Phase 0 is on paper. Next conversation: Phase 0.5 chrome, then Phase 1
-after the measurement host is approved.
+Local UI: <http://localhost:3000>
+
+Required scripts: `lint`, `typecheck`, `test`, `test:e2e`, `build`.
+
+Phase 0.5 chrome is in the repo. Phase 1 (Start + download-only) waits for an
+approved measurement host. Do not create the Worker, KV, or
+`speed-measure` DNS until that approval exists.

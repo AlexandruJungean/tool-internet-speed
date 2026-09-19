@@ -1,0 +1,9 @@
+Self-hosted fonts for Internet Speed Test.
+
+Clash Display (weights 500 Medium, 600 Semibold)
+  Source: Fontshare / Indian Type Foundry complete desktop+web package
+  License: see CLASH-DISPLAY-LICENSE.txt (FFL)
+
+Inter (latin 400, 600)
+  Source: Fontsource Inter latin woff2 builds (SIL Open Font License 1.1)
+  https://github.com/rsms/inter

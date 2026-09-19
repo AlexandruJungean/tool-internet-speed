@@ -6,7 +6,7 @@
 - [x] WSL folder `~/projects/tool-internet-speed`
 - [x] Planning docs and URL-first UX contract
 - [x] Phase 0 measurement contract + cost note
-- [ ] Phase 0.5 shared chrome from `tool-compression`
+- [x] Phase 0.5 shared chrome from `tool-compression`
 - [ ] Phase 1 application scaffold
 
 ## Next

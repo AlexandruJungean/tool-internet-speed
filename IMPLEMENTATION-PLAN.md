@@ -2,7 +2,7 @@
 
 **Repository:** `tool-internet-speed`
 **Production domain:** `https://speed.alexjungean.com`
-**Status:** Phase 0 contract written; application not started
+**Status:** Phase 0.5 chrome scaffolded; measurement host not approved
 **Updated:** 2026-09-19
 
 ## 1. Product decision
@@ -56,8 +56,8 @@ Worker, DNS, or app scaffold until the host is approved.
 
 ### Phase 0.5 — shared chrome
 
-Copy `SiteHeader`, `SiteFooter`, `.page-shell`, tokens, and fonts from
-`tool-compression`. See `docs/SHARED-SUITE.md`.
+Done: `SiteHeader`, `SiteFooter`, `.page-shell` (113.75rem), tokens, and fonts
+copied from `tool-compression`. Legal routes exist. See `docs/SHARED-SUITE.md`.
 
 ### Phase 1
 
