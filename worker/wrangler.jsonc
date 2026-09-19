@@ -3,6 +3,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-09-19",
   "workers_dev": true,
+  "vars": {
+    "DAILY_TESTS_PER_IP": "50"
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

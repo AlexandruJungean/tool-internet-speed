@@ -1,4 +1,4 @@
-import { DAILY_TESTS_PER_IP, KV_COUNT_TTL_SECONDS } from "./constants";
+import { KV_COUNT_TTL_SECONDS, parseDailyTestsPerIp } from "./constants";
 import type { Env, RateLimitScope } from "./types";
 
 export function utcDayKey(nowMs = Date.now()): string {
@@ -20,6 +20,7 @@ export async function consumeDailyTest(
   ipHash: string,
   nowMs = Date.now(),
 ): Promise<{ ok: true; remaining: number } | { ok: false; status: 429 | 503; retryAfter?: number }> {
+  const limit = parseDailyTestsPerIp(env.DAILY_TESTS_PER_IP);
   const key = dailyCountKey(ipHash, nowMs);
   let raw: string | null;
   try {
@@ -32,7 +33,7 @@ export async function consumeDailyTest(
   if (!Number.isFinite(count) || count < 0) {
     return { ok: false, status: 503 };
   }
-  if (count >= DAILY_TESTS_PER_IP) {
+  if (count >= limit) {
     return { ok: false, status: 429, retryAfter: secondsUntilUtcMidnight(nowMs) };
   }
 
@@ -42,7 +43,7 @@ export async function consumeDailyTest(
     return { ok: false, status: 503 };
   }
 
-  return { ok: true, remaining: DAILY_TESTS_PER_IP - (count + 1) };
+  return { ok: true, remaining: limit - (count + 1) };
 }
 
 export async function allowBurst(limiter: Env["SESSION_RL"], ipHash: string): Promise<boolean> {

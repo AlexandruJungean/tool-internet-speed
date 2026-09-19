@@ -139,7 +139,7 @@ No cookies.
 | `PING_SAMPLES` | `7` | First sample discarded (warmup). |
 | `SESSION_TTL_MS` | `45_000` | Covers warmup + both phases + pings. |
 | `CLIENT_PHASE_TIMEOUT_MS` | `20_000` | Error if a phase has not finished. |
-| `DAILY_TESTS_PER_IP` | `5` | UTC day. Fail closed. |
+| `DAILY_TESTS_PER_IP` | default `5`; live Worker var may be higher | UTC day. Fail closed. Worker env `DAILY_TESTS_PER_IP` (wrangler `vars`). Netlify env does not apply. |
 | `PARALLEL_STREAMS` | `1` | One download stream, sequential uploads. |
 
 A complete **Free** Start uses one session and this order:

@@ -17,8 +17,16 @@ Netlify Function. Do not add environment variables in git.
 `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` falls back to
 `https://speed-measure.alexandrujungean.workers.dev`.
 
-Git is not connected (same as the other static suite tools).
-`netlify.toml` has Node 22 and a build command for a later Git link.
+Git-triggered Netlify builds are connected. That republishes the **UI only**.
+It does not deploy the Worker and does not change the daily cap.
+
+Daily tests / IP is Worker var `DAILY_TESTS_PER_IP` in
+`worker/wrangler.jsonc` (live value `50`). A Netlify
+`SPEED_TEST_DAILY_LIMIT_PER_IP` does nothing — the Next.js export never
+reads it. After changing the Worker var, run `npm run worker:deploy`.
+
+`netlify.toml` has Node 22. CI is `.github/workflows/ci.yml` (checks only,
+no deploy).
 
 ## Live IDs (2026-09-19)
 

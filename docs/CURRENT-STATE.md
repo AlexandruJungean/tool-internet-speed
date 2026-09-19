@@ -17,8 +17,9 @@ version until `npm run worker:deploy`. Do not add Workers Paid.
 | Production URL | `https://speed.alexjungean.com` |
 | Default host URL | `https://speed-alexjungean.netlify.app` |
 | Published UI | `6aae86eb3851a70008597ef1` (2026-09-19T12:58:47Z) — download · upload · ping + OG |
-| Env vars in Netlify | none (UI defaults to the workers.dev origin) |
-| Git-triggered builds | not connected |
+| Env vars in Netlify | optional UI only; `SPEED_TEST_DAILY_LIMIT_PER_IP` is ignored |
+| Git-triggered builds | connected (UI only; does not deploy the Worker) |
+| GitHub Actions | `.github/workflows/ci.yml` — lint, typecheck, test, build, e2e; no deploy |
 | Measurement host | `https://speed-measure.alexandrujungean.workers.dev` — `/health` 204, `/session`, `/down`, `/ping` live; `/up` not on this version |
 | Worker version | `11c92517-0b79-43c2-8607-772bd152c1b8` (2026-09-19T12:24:50Z, pre-`/up`) |
 | Worker / KV / secrets | `speed-measure` / `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) as `RL` / `RATE_LIMIT_SALT` + `SESSION_HMAC_KEY` |
@@ -63,7 +64,8 @@ phase (no `/up` on the live Worker).
 - Download: **25 MiB** static asset / 8 s, one stream
 - Upload: **1 MiB** per POST, **5 MiB** cap, sequential, stream-discard (10 ms CPU)
 - Latency: HTTP RTT, 7 samples, first discarded, median of the rest
-- Rate limit: 5 hashed-IP tests per UTC day (KV), fail closed
+- Rate limit: hashed-IP tests per UTC day (KV), fail closed. Default 5;
+  live Worker var `DAILY_TESTS_PER_IP=50` after the next `worker:deploy`
 - Cost: **$0**. Free = 100k Worker requests/day + 10 ms CPU
 
 Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
@@ -74,15 +76,15 @@ Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 |---|---|
 | `npm run lint` | pass |
 | `npm run typecheck` | pass |
-| `npm test` | 14 files, 49 tests pass |
+| `npm test` | 14 files, 51 tests pass |
 | `npm run test:e2e` | 11 passed |
 | `npm run build` | pass |
 
 ## Leftovers (operator)
 
-1. `npm run worker:deploy` so live `/up` matches the published UI. Confirm
-   `POST /up` without a session is **401** (not 404), then update this file
-   with the new Worker version id.
+1. `npm run worker:deploy` so live `/up` and `DAILY_TESTS_PER_IP=50` match
+   this repo. Confirm `POST /up` without a session is **401** (not 404), then
+   update this file with the new Worker version id.
 2. List on `alexjungean.com/tools` as **Open** when you want the public row.
 3. Do not move `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` stays postponed.
 4. Do not add Workers Paid.

@@ -10,6 +10,7 @@ upgrade to Workers Paid.
 | Plan | **Free** ($0). Do not open **Usage → Upgrade**. |
 | KV | `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) bound as `RL` |
 | Secrets | `RATE_LIMIT_SALT`, `SESSION_HMAC_KEY` (dashboard only) |
+| Vars | `DAILY_TESTS_PER_IP` in `worker/wrangler.jsonc` (not Netlify) |
 | Rate limits | in `worker/wrangler.jsonc`: `SESSION_RL`, `DOWN_RL`, `UP_RL` (6 / 60 s), `PING_RL` |
 
 **Live routes:** `/health`, `/session`, `/down`, `/ping`  
@@ -31,7 +32,8 @@ npm run worker:deploy
 ```
 
 This regenerates gitignored `worker/public/payload.bin` and deploys
-`worker/`. Secrets stay in the dashboard. After this leftover, confirm:
+`worker/`, including `vars.DAILY_TESTS_PER_IP`. Secrets stay in the
+dashboard. After this leftover, confirm:
 
 - `GET /health` → 204
 - `POST /up` without a session → 401 (not 404)

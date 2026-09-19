@@ -56,7 +56,7 @@ export class MemoryAssets {
   }
 }
 
-export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number; downLimit: number; upLimit: number; pingLimit: number; assets: MemoryAssets }>): Env & {
+export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number; downLimit: number; upLimit: number; pingLimit: number; dailyTestsPerIp: string; assets: MemoryAssets }>): Env & {
   kv: MemoryKv;
   sessionRl: MemoryRateLimit;
   downRl: MemoryRateLimit;
@@ -74,6 +74,7 @@ export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number
     RL: kv,
     RATE_LIMIT_SALT: "test-rate-limit-salt",
     SESSION_HMAC_KEY: "test-session-hmac-key",
+    DAILY_TESTS_PER_IP: overrides?.dailyTestsPerIp,
     SESSION_RL: sessionRl,
     DOWN_RL: downRl,
     UP_RL: upRl,

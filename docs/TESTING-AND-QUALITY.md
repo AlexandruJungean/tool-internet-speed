@@ -8,7 +8,8 @@ Worker: `worker:assets`, `worker:dev`, `worker:deploy`.
 - Mbps math from known byte counts and durations (fixture, not live network).
   Canonical cases are in [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md)
   §4 (`12_500_000` bytes / 1 s = 100 Mbps).
-- Rate-limit behavior (5th `/session` in a UTC day → 429; KV failure → 503).
+- Rate-limit behavior (default 5th `/session` in a UTC day → 429; KV failure → 503;
+  Worker var `DAILY_TESTS_PER_IP` overrides the default).
   Worker tests in `tests/unit/worker-*.test.ts` cover this without a live host.
 - `/down` and `/up` require a session; `/payload.bin` is 404; `/up` over 1 MiB is 413.
 - Start keyboard activation and result replacement
@@ -19,5 +20,6 @@ Do not run unbounded live speed tests in CI. Use recorded/fixture timings.
 Do not commit `worker/public/payload.bin` (25 MiB, gitignored). Generate it
 with `npm run worker:assets` before wrangler.
 
-Do not create application CI until we choose to; the repo already has a
-lockfile and tests. Last local run: [CURRENT-STATE.md](CURRENT-STATE.md).
+CI is `.github/workflows/ci.yml` (`lint`, `typecheck`, `test`, `build`,
+`test:e2e`). No live speed test in CI. Last local run:
+[CURRENT-STATE.md](CURRENT-STATE.md).

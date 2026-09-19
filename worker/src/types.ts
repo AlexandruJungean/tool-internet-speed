@@ -15,6 +15,7 @@ export interface Env {
   RL: KvStore;
   RATE_LIMIT_SALT: string;
   SESSION_HMAC_KEY: string;
+  DAILY_TESTS_PER_IP?: string;
   SESSION_RL: RateLimiter;
   DOWN_RL: RateLimiter;
   UP_RL: RateLimiter;

@@ -34,8 +34,8 @@ Ask what to do next. Do not start leftover operator work unless I ask.
 
 Leftovers, only if I ask:
 
-1. `npm run worker:deploy` so live `/up` matches the published UI
-   (`docs/DEPLOYMENT.md` / `docs/CLOUDFLARE-SETUP.md`)
+1. `npm run worker:deploy` so live `/up` and `DAILY_TESTS_PER_IP=50` match
+   this repo (`docs/DEPLOYMENT.md` / `docs/CLOUDFLARE-SETUP.md`)
 2. **Open** row on `alexjungean.com/tools`
 
 Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
