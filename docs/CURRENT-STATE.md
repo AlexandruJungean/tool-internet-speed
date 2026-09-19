@@ -1,7 +1,7 @@
 # Current state
 
 **Date:** 2026-09-19
-**Stage:** Phase 0.5 chrome is live on Netlify; measurement host not provisioned
+**Stage:** Phase 0.5 chrome is live on Netlify; Worker Hello World is up; no measurement routes yet
 
 | Item | Status |
 |---|---|
@@ -16,7 +16,7 @@
 | Published deploy | `6aae65037a3d3dcb00bf8137` (local `out/`, restored) |
 | Env vars in Netlify | none (you add them) |
 | Git-triggered builds | not connected |
-| Measurement host | not provisioned (needs approval) |
+| Measurement host | Hello World at `https://speed-measure.alexandrujungean.workers.dev`; no `/down` yet |
 | Search Console | DNS TXT present on `speed.alexjungean.com`; Verify + sitemap still need the Google UI |
 | `/tools` | do not list until Start is live (**Open**) |
 
@@ -41,6 +41,6 @@
 - Cost: Workers Paid list floor **$5/mo**; Cloudflare does not bill Worker egress
 
 Next: click **Verify** in Search Console, then submit
-`https://speed.alexjungean.com/sitemap.xml`. Phase 1 still waits for an
-**approved** measurement host. Do not create the Worker, KV, or
-`speed-measure` DNS until that approval exists.
+`https://speed.alexjungean.com/sitemap.xml`. Phase 1 writes the real Worker
+against `https://speed-measure.alexandrujungean.workers.dev`. Do not move
+`alexjungean.com` nameservers.

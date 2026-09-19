@@ -1,89 +1,107 @@
-# Where to configure what
+# Cloudflare setup
 
-`alexjungean.com` is a **Netlify DNS** zone. The UI is on Netlify. Cloudflare
-is only for the measurement Worker, and only after that host is approved.
-Do not change the apex nameservers.
+Do this only after the measurement host is approved. The UI stays on Netlify.
+Do not add zone `alexjungean.com` and do not change that domain’s nameservers.
 
-| Thing | Where | Now |
-|---|---|---|
-| Site UI `https://speed.alexjungean.com` | [Netlify](https://app.netlify.com/projects/speed-alexjungean) | live |
-| `speed` hostname + Search Console TXT | Netlify DNS → zone `alexjungean.com` | live |
-| UI env (`NEXT_PUBLIC_SITE_URL`, later `SPEED_MEASUREMENT_BASE_URL`) | Netlify site env (you add) | none yet |
-| Search Console **Verify** + sitemap | [Google Search Console](https://search.google.com/search-console) | TXT is in DNS; click Verify |
-| Download / upload / ping / daily cap | Cloudflare Worker + KV | **not created** |
-| `https://speed-measure.alexjungean.com` | Cloudflare Worker custom domain + a **delegated** subdomain zone | **not created** |
+Dashboard: [dash.cloudflare.com](https://dash.cloudflare.com). Left sidebar is
+**Workers & Pages** (sometimes under **Compute**).
 
-Do not open Cloudflare for this project until the measurement host is
-explicitly approved. The $5/mo Workers Paid floor and the caps are in
-[MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
+## 1. Workers Paid
 
-## Do this now (not Cloudflare)
+Needed: 30 s CPU. Free is 10 ms and cannot stream the test.
 
-1. Search Console → URL-prefix `https://speed.alexjungean.com` → **Verify**.
-2. Submit `https://speed.alexjungean.com/sitemap.xml`.
-3. Leave Netlify env empty until you choose to add values.
+You are already on **Workers & Pages**. The empty list and **Create
+application** are step 2 — leave them.
 
-## Later: Cloudflare (after approval)
+1. Right column, **Usage** card → **Upgrade** (top right of that card).
+2. Choose **Workers Paid** ($5 / month for the account).
+3. Confirm billing.
 
-Dashboard: [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
+Free shows a daily cap like `0 / 100,000`. After Paid, that limit goes away
+(account floor is $5 / month, not 100k requests/day).
 
-### 1. Account
+## 2. Create the Worker
 
-Workers Paid on the same Cloudflare account ($5/mo floor, shared with any
-other Workers there). Free is 10 ms CPU and cannot stream the contract.
+1. [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
+2. **Create application**.
+3. **Start with Hello World!** → **Get started**.
+4. Name: `speed-measure` (not the `*.workers.dev` URL). Do not connect Git.
+5. Leave **Protect with Cloudflare Access** off. Access would block the public test.
+6. **Deploy**.
 
-Do **not** add zone `alexjungean.com` and do **not** replace Netlify
-nameservers. That would move compress / convert / qr / password / speed with
-it. Partial CNAME setup is Business-only; skip it.
+You get a `*.workers.dev` URL. That is only a placeholder until the custom
+domain is attached. Leave the Hello World code; the real Worker is written in
+this repo later.
 
-### 2. Worker + store + limits
+## 3. KV namespace
 
-Create one Worker (name suggestion: `speed-measure`). Implement only the
-routes in the contract: `/health`, `/session`, `/down`, `/up`, `/ping`.
+Daily cap (5 tests / hashed IP).
 
-Then in that Worker:
+Create the store:
 
-| Binding / secret | Where in the dashboard | Role |
-|---|---|---|
-| KV namespace | Settings → Bindings → KV | daily count `rl:v1:{date}:{ipHash}`, TTL 2 days |
-| Rate Limiting | Settings → Bindings → Rate Limiting | burst on `/session` `/down` `/up` `/ping` |
-| `RATE_LIMIT_SALT` | Settings → Variables → Encrypt | HMAC for the IP hash |
-| Session HMAC key | Settings → Variables → Encrypt | `/session` token |
+1. [Workers KV](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces).
+2. **Create instance**.
+3. Name: `speed-measure-rl`.
+4. **Create**.
 
-Never put those secrets in git or in Netlify.
+Bind it to the Worker:
 
-### 3. Hostname `speed-measure.alexjungean.com`
+1. [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) → `speed-measure`.
+2. **Settings** → **Bindings** (or the **Bindings** tab).
+3. **Add** → **KV Namespace**.
+4. Variable name: `RL`.
+5. Namespace: `speed-measure-rl`.
+6. **Add binding** / **Deploy**.
 
-Worker **Custom Domains** need an active Cloudflare zone. The apex zone is
-Netlify, so give Cloudflare only the measurement subdomain:
+Rate Limiting bindings are **not** in the dashboard. They go in `wrangler`
+when we write the Worker.
 
-1. Cloudflare → Add site → **`speed-measure.alexjungean.com`** (not
-   `alexjungean.com`). Full / primary zone. Free zone is enough.
-2. Copy the two Cloudflare nameservers.
-3. Netlify → Domain management → `alexjungean.com` → Add two **NS** records:
-   - name `speed-measure` → `*.ns.cloudflare.com` (first)
-   - name `speed-measure` → `*.ns.cloudflare.com` (second)
-4. Wait until the Cloudflare zone is **Active**.
-5. Worker → Settings → Domains & Routes → Add → Custom domain →
-   `speed-measure.alexjungean.com`.
+## 4. Secrets
 
-Do not nest `measure.speed.alexjungean.com` under the Netlify `speed` record.
-Do not CNAME `speed-measure` at Netlify to `*.workers.dev` (TLS will not
-match). Do not attach a Custom Domain to `speed.alexjungean.com`.
+Cloudflare does not issue these. Generate two **different** random strings
+on your machine:
 
-`*.workers.dev` is only for smoke tests. Production origin stays
-`https://speed-measure.alexjungean.com`.
+```bash
+openssl rand -base64 32
+openssl rand -base64 32
+```
 
-### 4. After the Worker URL exists
+Each line is 44 characters (32 bytes). That is enough for HMAC-SHA256.
+100 mixed characters from a password manager is also fine. Do not invent
+them by hand. Cloudflare allows up to 5 KB per secret; stay ASCII, no
+newlines.
 
-In the Netlify UI (not git), set `SPEED_MEASUREMENT_BASE_URL` to
-`https://speed-measure.alexjungean.com` and rebuild the UI. CORS on the
-Worker allows only that UI origin and `http://localhost:3000`.
+1. [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) → `speed-measure`.
+2. **Settings** → **Variables and Secrets** → **Add**.
+3. Type **Secret**, name `RATE_LIMIT_SALT`, paste the first string → **Deploy**.
+4. **Add** again. Type **Secret**, name `SESSION_HMAC_KEY`, paste the second → **Deploy**.
 
-## Never
+Names only are listed in `.env.example`. Values stay in the dashboard.
 
-- Throughput inside a Netlify Function
-- Cloudflare nameservers on `alexjungean.com`
-- A Cloudflare record for `speed.alexjungean.com`
-- Worker env values committed to the repo
-- Listing on `alexjungean.com/tools` before Start is real
+## 5. What to do with the Worker URL
+
+Live placeholder:
+
+`https://speed-measure.alexandrujungean.workers.dev`
+
+That is the measurement host, not the public tool. The tool stays
+`https://speed.alexjungean.com`. Prefer **https** (Cloudflare serves TLS on
+`workers.dev`). `Hello World!` is expected until we replace the script.
+
+**Do not**
+
+- Put this URL in Search Console or on `alexjungean.com/tools`
+- Set `SPEED_MEASUREMENT_BASE_URL` in Netlify yet (no `/session` / `/down`)
+- Add zone `alexjungean.com` or NS records for `speed-measure`
+
+**Do**
+
+- Keep the tab/bookmark. Phase 1 code in this repo will call this origin.
+- After `/session`, `/down`, `/up`, `/ping` exist: Netlify UI →
+  `SPEED_MEASUREMENT_BASE_URL=https://speed-measure.alexandrujungean.workers.dev`
+  → rebuild.
+
+`speed-measure.alexjungean.com` is postponed. Cloudflare Add a site accepts
+only an apex; do not move `alexjungean.com` nameservers.
+
+Caps and routes: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
