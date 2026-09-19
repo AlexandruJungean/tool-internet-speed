@@ -17,7 +17,7 @@
 | Env vars in Netlify | none (you add them) |
 | Git-triggered builds | not connected |
 | Measurement host | not provisioned (needs approval) |
-| Search Console | DNS TXT only (same as convert/qr/compress/password); record not created yet |
+| Search Console | DNS TXT present on `speed.alexjungean.com`; Verify + sitemap still need the Google UI |
 | `/tools` | do not list until Start is live (**Open**) |
 
 ## Production evidence
@@ -29,7 +29,7 @@
 | `robots.txt` | `Allow: /` + sitemap URL |
 | HTTP → HTTPS | 301 to `https://speed.alexjungean.com/` |
 | Security headers | CSP, `nosniff`, `X-Frame-Options: DENY` |
-| DNS | managed NETLIFY record `speed.alexjungean.com`; no `google-site-verification` TXT yet |
+| DNS | managed NETLIFY record + Search Console TXT on `speed.alexjungean.com` |
 
 ## Phase 0 lock (do not change without a revision)
 
@@ -40,8 +40,7 @@
 - Rate limit: 5 hashed-IP tests per UTC day (KV), fail closed
 - Cost: Workers Paid list floor **$5/mo**; Cloudflare does not bill Worker egress
 
-Next: add the URL-prefix property in Search Console, send the
-`google-site-verification=…` value so the Netlify DNS TXT can be created, then
-submit `https://speed.alexjungean.com/sitemap.xml`. Phase 1 still waits for an
+Next: click **Verify** in Search Console, then submit
+`https://speed.alexjungean.com/sitemap.xml`. Phase 1 still waits for an
 **approved** measurement host. Do not create the Worker, KV, or
 `speed-measure` DNS until that approval exists.
