@@ -321,8 +321,9 @@ on `/payload.bin`.
 
 Already live: Worker `speed-measure` (`/health`, `/session`, `/down`, `/ping`),
 KV `speed-measure-rl` (bind `RL`, id in `worker/wrangler.jsonc`), secrets
-`RATE_LIMIT_SALT` and `SESSION_HMAC_KEY` in the dashboard. `/up` is in this
-repo (1 MiB discard). Re-run `npm run worker:deploy` to publish it. See
+`RATE_LIMIT_SALT` and `SESSION_HMAC_KEY` in the dashboard. Production UI
+includes upload. `/up` is in this repo (1 MiB discard) and still needs
+`npm run worker:deploy` on the live Worker. See
 [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
 
 Still later:

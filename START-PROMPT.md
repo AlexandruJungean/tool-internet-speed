@@ -13,17 +13,20 @@ Read `docs/CURRENT-STATE.md` first. Then `README.md` and every file under
 
 ## Where things are
 
-The **repo** is complete for **Workers Free**: one Start action scores
-download (25 MiB static), upload (1 MiB POSTs, 5 MiB cap, stream-discard),
-and HTTP latency/jitter. Do **not** add Workers Paid.
+The product is **Workers Free**: one Start action scores download (25 MiB
+static), upload (1 MiB POSTs, 5 MiB cap, stream-discard), and HTTP
+latency/jitter. Do **not** add Workers Paid.
 
-**Production is behind the repo.**
+**Production UI is current.** `https://speed.alexjungean.com` (Netlify
+`6aae86eb3851a70008597ef1`) shows download · upload · ping and the OG card.
 
-- UI `https://speed.alexjungean.com` still scores download + ping only
-  (deploy `6aae7f34f08a71f91959a9ac`).
-- Worker `https://speed-measure.alexandrujungean.workers.dev` serves
-  `/health`, `/session`, `/down`, `/ping`. `POST /up` is in `worker/` and
-  is not live until `npm run worker:deploy`.
+**The Worker is one version behind.** 
+`https://speed-measure.alexandrujungean.workers.dev` (version
+`11c92517-0b79-43c2-8607-772bd152c1b8`) serves `/health`, `/session`,
+`/down`, `/ping`. `POST /up` is in `worker/` and is **not** on that version.
+Production Start will fail on upload until `npm run worker:deploy`.
+
+Search Console is done (verified + sitemap submitted).
 
 ## Goal for this conversation
 
@@ -31,10 +34,9 @@ Ask what to do next. Do not start leftover operator work unless I ask.
 
 Leftovers, only if I ask:
 
-1. `npm run worker:deploy`, then publish the UI (`docs/DEPLOYMENT.md`) so
-   production Start scores upload and serves the OG card
-2. Search Console: Verify + submit `https://speed.alexjungean.com/sitemap.xml`
-3. **Open** row on `alexjungean.com/tools`
+1. `npm run worker:deploy` so live `/up` matches the published UI
+   (`docs/DEPLOYMENT.md` / `docs/CLOUDFLARE-SETUP.md`)
+2. **Open** row on `alexjungean.com/tools`
 
 Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
 
@@ -64,8 +66,8 @@ Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
 - Worker ops: `docs/CLOUDFLARE-SETUP.md`
 - Update `docs/CURRENT-STATE.md` when the live Worker or production UI changes
 
-Approved MVP **in this repo**: Start → download Mbps, upload Mbps, latency ms,
-honest caveat, rate-limited. Production still needs leftover 1.
+Approved MVP: Start → download Mbps, upload Mbps, latency ms, honest caveat,
+rate-limited. UI is live; Worker `/up` still needs leftover 1.
 
 Out of scope: accounts, history, global server map, certified results,
 Workers Paid.

@@ -13,7 +13,7 @@ upgrade to Workers Paid.
 | Rate limits | in `worker/wrangler.jsonc`: `SESSION_RL`, `DOWN_RL`, `UP_RL` (6 / 60 s), `PING_RL` |
 
 **Live routes:** `/health`, `/session`, `/down`, `/ping`  
-**In this repo, not published:** `POST /up` (1 MiB stream-discard, 5 MiB cap)
+**In this repo, not on the live version (`11c92517`):** `POST /up` (1 MiB stream-discard, 5 MiB cap)
 
 The UI stays on Netlify. Do not add zone `alexjungean.com` and do not change
 that domain’s nameservers.
@@ -31,7 +31,7 @@ npm run worker:deploy
 ```
 
 This regenerates gitignored `worker/public/payload.bin` and deploys
-`worker/`. Secrets stay in the dashboard. After `/up` is live, confirm:
+`worker/`. Secrets stay in the dashboard. After this leftover, confirm:
 
 - `GET /health` → 204
 - `POST /up` without a session → 401 (not 404)

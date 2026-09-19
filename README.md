@@ -8,8 +8,8 @@ not a certified ISP lab result.
 **Measurement host:** <https://speed-measure.alexandrujungean.workers.dev>  
 **Local WSL path:** `~/projects/tool-internet-speed`  
 **GitHub:** `https://github.com/AlexandruJungean/tool-internet-speed.git`  
-**Status:** Repo is Workers Free (download + upload + ping). Production still
-needs `worker:deploy` + UI republish for `/up`. Do not add Paid.
+**Status:** Live UI on Workers Free (download + upload + ping + OG). Worker
+`/up` still needs `npm run worker:deploy`. Do not add Paid.
 
 > Start a test. See download, upload, and ping.
 
@@ -37,7 +37,7 @@ host is Cloudflare Worker `speed-measure` per
 
 ## Read first
 
-1. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md) — repo vs production, leftovers
+1. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md) — live IDs and leftovers
 2. [START-PROMPT.md](START-PROMPT.md) — paste this into a new chat
 3. [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md)
 4. [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md)

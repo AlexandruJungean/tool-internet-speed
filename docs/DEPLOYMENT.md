@@ -20,27 +20,36 @@ Netlify Function. Do not add environment variables in git.
 Git is not connected (same as the other static suite tools).
 `netlify.toml` has Node 22 and a build command for a later Git link.
 
-## Publish `/up` (leftover)
+## Live IDs (2026-09-19)
 
-Do Worker first, then UI. If the UI ships `/up` before the Worker, Start 404s
-on upload.
+| Piece | Id | Note |
+|---|---|---|
+| UI | `6aae86eb3851a70008597ef1` | published 12:58:47Z — download · upload · ping + OG |
+| Worker | `11c92517-0b79-43c2-8607-772bd152c1b8` | 12:24:50Z — `/up` not on this version |
 
-1. `npm run worker:deploy` — confirm `POST /up` without a session is **401**.
-2. `npm run build` → `out/`
-3. `netlify deploy --dir=out --no-build --site speed-alexjungean` (draft)
-4. Restore that draft to production (same exact-artifact path as the other tools)
-5. Update [CURRENT-STATE.md](CURRENT-STATE.md) with the new Worker version and deploy id
+## Publish Worker `/up` (leftover)
+
+The UI already calls `/up`. Deploy the Worker before the next UI-only
+publish that depends on new Worker routes.
+
+```bash
+npm run worker:deploy
+```
+
+Confirm `POST /up` without a session is **401** (not 404). Then update
+[CURRENT-STATE.md](CURRENT-STATE.md) with the new Worker version id.
 
 CORS for local testing is `http://localhost:3000`, not `http://127.0.0.1:3000`.
 
-## First UI publish (already done)
+## UI publish path
 
 1. `npm run build` → `out/`
 2. `netlify deploy --dir=out --no-build --site speed-alexjungean` (draft)
-3. `restoreSiteDeploy` of `6aae65037a3d3dcb00bf8137`
+3. Restore that draft to production (same exact-artifact path as the other tools)
+4. Update [CURRENT-STATE.md](CURRENT-STATE.md) with the new deploy id
 
-Live published id is now `6aae7f34f08a71f91959a9ac` (download + ping). See
-[CURRENT-STATE.md](CURRENT-STATE.md).
+First UI restore used `6aae65037a3d3dcb00bf8137`. Current production is
+`6aae86eb3851a70008597ef1`.
 
 ## DNS
 
@@ -53,14 +62,11 @@ rejects subdomains; do not onboard `alexjungean.com`.
 
 ## Search Console
 
-Same method as convert / qr / compress / password: DNS TXT on the subdomain.
-No HTML tag, no site env, no Analytics, no Tag Manager.
+**Done.** Same method as convert / qr / compress / password: DNS TXT on the
+subdomain. No HTML tag, no site env, no Analytics, no Tag Manager.
 
-1. Add the URL-prefix property:
-   [Search Console — add `https://speed.alexjungean.com`](https://search.google.com/search-console/welcome)
-2. Verify with **DNS TXT** (not HTML tag). Netlify DNS → zone `alexjungean.com`
-   → TXT on `speed.alexjungean.com` with `google-site-verification=…`.
-3. After Verify, submit `https://speed.alexjungean.com/sitemap.xml`.
+Property: URL-prefix `https://speed.alexjungean.com` (verified). Sitemap
+`https://speed.alexjungean.com/sitemap.xml` submitted.
 
 Listing on `alexjungean.com/tools` as **Open** is a separate operator step.
 

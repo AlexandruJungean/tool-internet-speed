@@ -1,8 +1,9 @@
 # Current state
 
 **Date:** 2026-09-19  
-**Stage:** Repo is **Workers Free only**. Production is one publish behind
-(`/up` + OG + upload UI). Do not add Workers Paid.
+**Stage:** Live on **Workers Free**. Production UI is the latest export
+(download + upload + ping + OG). Worker `/up` is still the pre-upload
+version until `npm run worker:deploy`. Do not add Workers Paid.
 
 | Item | Status |
 |---|---|
@@ -10,37 +11,42 @@
 | Local path | `~/projects/tool-internet-speed` |
 | origin | `https://github.com/AlexandruJungean/tool-internet-speed.git` |
 | Suite chrome | already copied from `tool-compression` — do not recopy |
-| App (repo) | Next.js 16 static export; Start scores download + upload + ping; 1200×630 OG card |
+| App (repo + UI) | Next.js 16 static export; Start UI scores download + upload + ping; 1200×630 OG card |
 | Worker (repo) | `worker/` — `/health`, `/session`, `/down`, `/up`, `/ping`, CORS, KV daily cap |
 | Netlify site | `speed-alexjungean` (`d83091cf-ae85-453a-8c5e-1bb0f66b819d`) |
 | Production URL | `https://speed.alexjungean.com` |
 | Default host URL | `https://speed-alexjungean.netlify.app` |
-| Published UI | `6aae7f34f08a71f91959a9ac` (download + latency only; republish for `/up` + OG) |
+| Published UI | `6aae86eb3851a70008597ef1` (2026-09-19T12:58:47Z) — download · upload · ping + OG |
 | Env vars in Netlify | none (UI defaults to the workers.dev origin) |
 | Git-triggered builds | not connected |
-| Measurement host | `https://speed-measure.alexandrujungean.workers.dev` — `/health` 204, `/session`, `/down`, `/ping` live; `/up` after `worker:deploy` |
-| Worker version | `11c92517-0b79-43c2-8607-772bd152c1b8` (pre-`/up`) |
+| Measurement host | `https://speed-measure.alexandrujungean.workers.dev` — `/health` 204, `/session`, `/down`, `/ping` live; `/up` not on this version |
+| Worker version | `11c92517-0b79-43c2-8607-772bd152c1b8` (2026-09-19T12:24:50Z, pre-`/up`) |
 | Worker / KV / secrets | `speed-measure` / `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) as `RL` / `RATE_LIMIT_SALT` + `SESSION_HMAC_KEY` |
 | Workers plan | **Free**. Do not upgrade to Paid. |
 | Vanity measure host | postponed |
-| Search Console | DNS TXT present on `speed.alexjungean.com`; Verify + sitemap still need the Google UI |
-| `/tools` | operator step (Start is already live for download + ping) |
+| Search Console | **Done.** DNS TXT + Verify + sitemap `https://speed.alexjungean.com/sitemap.xml` |
+| `/tools` | operator step (Start UI is live) |
 
 ## Repo vs production
 
 | Surface | In this repo | Live now |
 |---|---|---|
-| Start UI | download · upload · ping + OG card | download + ping |
-| Worker `/up` | 1 MiB stream-discard, 5 MiB cap | not published (expect 404) |
-| Worker `/down` `/ping` `/session` | yes | yes |
-| Legal | v0.9, upload described | older published pages until UI republish |
+| Start UI | download · upload · ping + OG card | same (`6aae86eb`) |
+| Worker `/down` `/ping` `/session` `/health` | yes | yes |
+| Worker `/up` | 1 MiB stream-discard, 5 MiB cap | **not published** (version `11c92517`) |
+| Legal | v0.9, upload described | published with the UI |
+| Search Console | DNS TXT | verified; sitemap submitted |
+
+Until `npm run worker:deploy`, production Start will fail on the upload
+phase (no `/up` on the live Worker).
 
 ## Production evidence
 
 | Check | Result |
 |---|---|
 | `https://speed.alexjungean.com` | 200, title `Internet Speed Test - Tool - by Alexandru Jungean` |
-| Start (2026-09-19) | Download (example 455.3 Mbps) and latency (example 52 ms, jitter 1 ms) to colo OTP. Upload Mbps waits for leftover 1. |
+| Homepage copy | `download · upload · ping · one Cloudflare edge`; description mentions upload Mbps |
+| OG / Twitter | `/opengraph-image` and `/twitter-image` 200, `image/png` |
 | Canonical / sitemap | `https://speed.alexjungean.com` and `/privacy` `/terms` `/cookies` `/legal` |
 | `robots.txt` | `Allow: /` + sitemap URL |
 | HTTP → HTTPS | 301 to `https://speed.alexjungean.com/` |
@@ -48,6 +54,7 @@
 | Worker `/health` | GET 204 |
 | Worker `/ping` or `/down` without session | 401 |
 | Worker `/payload.bin` | 404 |
+| Search Console | verified URL-prefix `https://speed.alexjungean.com`; sitemap submitted |
 | DNS | managed NETLIFY record + Search Console TXT on `speed.alexjungean.com` |
 
 ## Free-only lock
@@ -73,10 +80,11 @@ Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
 ## Leftovers (operator)
 
-1. `npm run worker:deploy`, then publish the UI (`docs/DEPLOYMENT.md`).
-2. Search Console: **Verify** + submit `https://speed.alexjungean.com/sitemap.xml`.
-3. List on `alexjungean.com/tools` as **Open** when you want the public row.
-4. Do not move `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` stays postponed.
-5. Do not add Workers Paid.
+1. `npm run worker:deploy` so live `/up` matches the published UI. Confirm
+   `POST /up` without a session is **401** (not 404), then update this file
+   with the new Worker version id.
+2. List on `alexjungean.com/tools` as **Open** when you want the public row.
+3. Do not move `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` stays postponed.
+4. Do not add Workers Paid.
 
 Handoff for a new chat: copy `START-PROMPT.md`.

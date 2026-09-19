@@ -12,7 +12,7 @@ Start measures **download** (25 MiB static payload), **upload** (1 MiB POSTs,
 5 MiB cap), and **HTTP RTT latency** to one Cloudflare edge. Stay on Workers
 Free. Do not add Paid.
 
-Publish status (repo vs live) lives in [CURRENT-STATE.md](CURRENT-STATE.md).
+Live IDs and leftovers: [CURRENT-STATE.md](CURRENT-STATE.md).
 
 ## User promise
 
