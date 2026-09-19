@@ -30,8 +30,7 @@ generate a generic OG image in code.
 
 ## Suite index
 
-When the app is live, add it to the **Use them now** list on
-`https://alexjungean.com/tools` as **Open**. Until then, do not publish a
-dead Open link.
+Start is live. Add it to the **Use them now** list on
+`https://alexjungean.com/tools` as **Open** when you want the public row.
 
 Legal prose stays on `/privacy`, `/terms`, `/cookies`, `/legal`.

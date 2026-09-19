@@ -59,8 +59,8 @@ No HTML tag, no site env, no Analytics, no Tag Manager.
    → TXT on `speed.alexjungean.com` with `google-site-verification=…`.
 3. After Verify, submit `https://speed.alexjungean.com/sitemap.xml`.
 
-Do not list the tool on `alexjungean.com/tools` until it is live with a real
-Start action.
+Listing on `alexjungean.com/tools` as **Open** is a separate operator step.
+Start is already live.
 
 ```text
 https://github.com/AlexandruJungean/tool-internet-speed.git

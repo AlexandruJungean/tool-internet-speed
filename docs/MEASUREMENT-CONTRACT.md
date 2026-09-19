@@ -318,17 +318,17 @@ a leaked asset path are the residual abuse case — hence the 404 on
 
 ### What is already on the account vs later
 
-Already: Worker `speed-measure` (Hello World), KV `speed-measure-rl` (bind
-`RL`), secrets `RATE_LIMIT_SALT` and `SESSION_HMAC_KEY` in the dashboard.
-See [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
+Already live: Worker `speed-measure` (`/health`, `/session`, `/down`,
+`/ping`), KV `speed-measure-rl` (bind `RL`, id in `worker/wrangler.jsonc`),
+secrets `RATE_LIMIT_SALT` and `SESSION_HMAC_KEY` in the dashboard. See
+[CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
 
-Still needed before a real `/down`:
+Still later:
 
-1. `npm run worker:assets` (writes gitignored `payload.bin`).
-2. Put the KV id in `worker/wrangler.jsonc`.
-3. `npm run worker:deploy`. Rate Limiting bindings go in wrangler.
-4. Vanity `speed-measure.alexjungean.com` stays postponed.
-5. Workers Paid only if we later want upload or a 50 MiB generated stream.
+1. Re-run `npm run worker:deploy` after Worker changes (regenerates
+   gitignored `payload.bin`).
+2. Vanity `speed-measure.alexjungean.com` stays postponed.
+3. Workers Paid only if we later want upload or a 50 MiB generated stream.
 
 No Netlify throughput, no second region, no paid origin egress.
 
@@ -341,6 +341,6 @@ No Netlify throughput, no second region, no paid origin egress.
 
 ## 9. Out of this contract
 
-Listing on `alexjungean.com/tools` waits until Start is live. Chrome and
-the Netlify UI already exist. See
+Listing on `alexjungean.com/tools` is a separate operator step. Start is
+already live (download + ping). See
 [IMPLEMENTATION-PLAN.md](../IMPLEMENTATION-PLAN.md).

@@ -82,4 +82,4 @@ is a separate operator step.
 - Results show units (Mbps, ms) and the region caveat.
 - A second Start replaces the previous result; it does not average silently.
 - Footer contract passes. Lint, typecheck, tests, and production build pass.
-- Not listed on `/tools` until live.
+- Listing on `/tools` is a separate operator step (Start is already live).

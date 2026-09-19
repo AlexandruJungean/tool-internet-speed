@@ -1,8 +1,8 @@
 # Internet Speed Test
 
-A planned public browser speed test: download, upload, and latency from one
-Start action. It is a Jungean Tool, not an Ookla clone and not a certified
-ISP lab result.
+A public browser speed test: download and HTTP latency from one Start
+action (upload waits for Workers Paid). It is a Jungean Tool, not an Ookla
+clone and not a certified ISP lab result.
 
 **Production UI:** <https://speed.alexjungean.com>
 **Measurement host:** <https://speed-measure.alexandrujungean.workers.dev>
@@ -22,8 +22,8 @@ ISP lab result.
 - Rate-limit tests. Egress can cost money; do not ship an unbounded public
   firehose.
 - Suite chrome from `tool-compression`. List on
-  [alexjungean.com/tools](https://alexjungean.com/tools) only after the app is
-  live, as **Open**.
+  [alexjungean.com/tools](https://alexjungean.com/tools) as **Open** when you
+  want the public row (Start is already live).
 
 ## Explicit non-goals (MVP)
 

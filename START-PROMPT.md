@@ -22,10 +22,15 @@ be added on Free (10 ms CPU).
 
 ## Goal for this conversation
 
+Ask what to do next. Useful leftovers, only if I ask:
+
+- Search Console: Verify + submit `https://speed.alexjungean.com/sitemap.xml`
+- **Open** row on `alexjungean.com/tools`
+- 1200×630 `social-card.png` + `opengraph-image.tsx` (`docs/SEO-AND-CONTENT.md`)
+
 Do **not** implement `/up` unless I explicitly approve Workers Paid or a
-further shrink. Operator leftovers only if I ask: Search Console Verify +
-sitemap, or an **Open** row on `alexjungean.com/tools`. Do not move
-`alexjungean.com` nameservers.
+further shrink. Do not move `alexjungean.com` nameservers. Changes from
+Phase 1–2 go-live may still be uncommitted.
 
 ## Hard constraints
 

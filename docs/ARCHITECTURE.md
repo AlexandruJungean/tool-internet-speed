@@ -14,7 +14,7 @@ Browser `https://speed.alexjungean.com/`
 
 The Worker script lives in `worker/`. Download is a 25 MiB static asset
 behind `/session`. The live `workers.dev` URL serves `/health`, `/session`,
-and `/down`.
+`/down`, and `/ping`.
 
 ## Why not Netlify Functions for throughput
 

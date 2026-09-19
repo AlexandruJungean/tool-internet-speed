@@ -1,6 +1,6 @@
 # Cloudflare setup
 
-**Done:** Worker `speed-measure` live (`/health`, `/session`, `/down`), KV
+**Done:** Worker `speed-measure` live (`/health`, `/session`, `/down`, `/ping`), KV
 `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) bound as `RL`,
 secrets `RATE_LIMIT_SALT` and `SESSION_HMAC_KEY`. Origin:
 `https://speed-measure.alexandrujungean.workers.dev`.
@@ -98,7 +98,7 @@ Live placeholder:
 
 That is the measurement host, not the public tool. The tool stays
 `https://speed.alexjungean.com`. Prefer **https** (Cloudflare serves TLS on
-`workers.dev`). `Hello World!` is expected until we replace the script.
+`workers.dev`). The Hello World placeholder is already replaced.
 
 **Do not**
 
@@ -107,12 +107,12 @@ That is the measurement host, not the public tool. The tool stays
 
 **Do**
 
-- Set the KV namespace id in `worker/wrangler.jsonc`, then
-  `npm run worker:deploy` (runs `worker:assets` first). Secrets stay in
-  the dashboard. Stay on Workers Free.
+- Re-run `npm run worker:deploy` after Worker changes (regenerates
+  gitignored `payload.bin`). Secrets stay in the dashboard. Stay on
+  Workers Free. KV id is already in `worker/wrangler.jsonc`.
 - The UI already defaults to this origin. A Netlify
   `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` is optional and only useful as an
-  override after `/down` exists.
+  override.
 
 `speed-measure.alexjungean.com` is postponed. Cloudflare Add a site accepts
 only an apex; do not move `alexjungean.com` nameservers.
