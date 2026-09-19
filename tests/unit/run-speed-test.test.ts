@@ -106,7 +106,7 @@ describe("runSpeedTest", () => {
     expect(result.regionLabel).toBe("Cloudflare edge IAD");
     expect(result.latencyMs).toBe(0);
     expect(result.jitterMs).toBe(0);
-    expect(fetchFn).toHaveBeenCalledTimes(12);
+    expect(fetchFn).toHaveBeenCalledTimes(10);
   });
 
   it("scores a 1 MiB upload over one second as 8.388608 Mbps", async () => {
@@ -287,7 +287,7 @@ describe("runSpeedTest", () => {
       return new Response(streamOf(12_500_000), { status: 200 });
     });
 
-    const rtts = [40, 10, 12, 11, 13, 10, 14];
+    const rtts = [40, 10, 12, 11, 13];
     const result = await runSpeedTest("https://speed-measure.example", {
       fetch: fetchFn as typeof fetch,
       now: (() => {
@@ -304,7 +304,7 @@ describe("runSpeedTest", () => {
     });
 
     expect(result.latencyMs).toBe(12);
-    expect(result.jitterMs).toBeCloseTo(2.4);
+    expect(result.jitterMs).toBeCloseTo(5 / 3);
   });
 
   it("keeps download Mbps on the error when /up fails", async () => {

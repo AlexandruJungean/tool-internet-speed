@@ -17,9 +17,6 @@ export interface Env {
   SESSION_HMAC_KEY: string;
   DAILY_TESTS_PER_IP?: string;
   SESSION_RL: RateLimiter;
-  DOWN_RL: RateLimiter;
-  UP_RL: RateLimiter;
-  PING_RL: RateLimiter;
   ASSETS: AssetFetcher;
 }
 

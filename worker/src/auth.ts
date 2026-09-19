@@ -1,12 +1,7 @@
 import { hashIp } from "./crypto";
-import {
-  allowBurst,
-  rateLimitedResponse,
-  unavailableResponse,
-  unauthorizedResponse,
-} from "./rate-limit";
+import { unavailableResponse, unauthorizedResponse } from "./rate-limit";
 import { bearerToken, clientIp, verifySession } from "./session";
-import type { Env, RateLimiter, WorkerRequest } from "./types";
+import type { Env, WorkerRequest } from "./types";
 
 export type ClientIdentity = {
   ipHash: string;
@@ -39,7 +34,6 @@ export async function requireIdentity(
 export async function requireSession(
   request: WorkerRequest,
   env: Env,
-  limiter: RateLimiter,
 ): Promise<ClientIdentity | Response> {
   const identity = await requireIdentity(request, env);
   if (identity instanceof Response) {
@@ -49,14 +43,6 @@ export async function requireSession(
   const token = bearerToken(request);
   if (!token || !(await verifySession(env.SESSION_HMAC_KEY, token, identity.ipHash))) {
     return unauthorizedResponse();
-  }
-
-  try {
-    if (!(await allowBurst(limiter, identity.ipHash))) {
-      return rateLimitedResponse("burst", 60);
-    }
-  } catch {
-    return unavailableResponse();
   }
 
   return identity;

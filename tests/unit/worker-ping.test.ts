@@ -56,31 +56,4 @@ describe("Worker /ping", () => {
     expect([...env.kv.store.values()]).toEqual(before);
   });
 
-  it("rate-limits /ping bursts after a valid session", async () => {
-    const env = testEnv({ pingLimit: 30 });
-    const auth = await token(env);
-    for (let i = 0; i < 30; i += 1) {
-      const response = await handleRequest(
-        workerRequest("https://speed-measure.example/ping", {
-          method: "GET",
-          origin,
-          ip: "203.0.113.40",
-          headers: { Authorization: `Bearer ${auth}` },
-        }),
-        env,
-      );
-      expect(response.status).toBe(204);
-    }
-    const blocked = await handleRequest(
-      workerRequest("https://speed-measure.example/ping", {
-        method: "GET",
-        origin,
-        ip: "203.0.113.40",
-        headers: { Authorization: `Bearer ${auth}` },
-      }),
-      env,
-    );
-    expect(blocked.status).toBe(429);
-    expect(await blocked.json()).toEqual({ error: "rate_limited", scope: "burst" });
-  });
 });

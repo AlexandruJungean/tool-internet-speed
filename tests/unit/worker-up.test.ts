@@ -76,33 +76,4 @@ describe("Worker /up", () => {
     expect(await response.json()).toEqual({ error: "payload_too_large" });
   });
 
-  it("rate-limits /up bursts after a valid session", async () => {
-    const env = testEnv({ upLimit: 10 });
-    const auth = await token(env);
-    for (let i = 0; i < 10; i += 1) {
-      const response = await handleRequest(
-        workerRequest("https://speed-measure.example/up", {
-          method: "POST",
-          origin,
-          ip: "203.0.113.60",
-          headers: { Authorization: `Bearer ${auth}` },
-          body: new Uint8Array(8),
-        }),
-        env,
-      );
-      expect(response.status).toBe(204);
-    }
-    const blocked = await handleRequest(
-      workerRequest("https://speed-measure.example/up", {
-        method: "POST",
-        origin,
-        ip: "203.0.113.60",
-        headers: { Authorization: `Bearer ${auth}` },
-        body: new Uint8Array(8),
-      }),
-      env,
-    );
-    expect(blocked.status).toBe(429);
-    expect(await blocked.json()).toEqual({ error: "rate_limited", scope: "burst" });
-  });
 });

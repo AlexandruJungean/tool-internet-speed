@@ -47,7 +47,7 @@ async function handleDown(request: WorkerRequest, env: Env): Promise<Response> {
     return json({ error: "bad_request" }, 400);
   }
 
-  const authed = await requireSession(request, env, env.DOWN_RL);
+  const authed = await requireSession(request, env);
   if (authed instanceof Response) {
     return authed;
   }
@@ -56,7 +56,7 @@ async function handleDown(request: WorkerRequest, env: Env): Promise<Response> {
 }
 
 async function handleUp(request: WorkerRequest, env: Env): Promise<Response> {
-  const authed = await requireSession(request, env, env.UP_RL);
+  const authed = await requireSession(request, env);
   if (authed instanceof Response) {
     return authed;
   }
@@ -65,7 +65,7 @@ async function handleUp(request: WorkerRequest, env: Env): Promise<Response> {
 }
 
 async function handlePing(request: WorkerRequest, env: Env): Promise<Response> {
-  const authed = await requireSession(request, env, env.PING_RL);
+  const authed = await requireSession(request, env);
   if (authed instanceof Response) {
     return authed;
   }

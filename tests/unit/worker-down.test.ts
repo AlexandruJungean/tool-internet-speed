@@ -69,35 +69,6 @@ describe("Worker /down", () => {
     }
   });
 
-  it("rate-limits /down bursts after a valid session", async () => {
-    const env = testEnv({ downLimit: 6 });
-    const auth = await token(env);
-    for (let i = 0; i < 6; i += 1) {
-      const response = await handleRequest(
-        workerRequest("https://speed-measure.example/down?bytes=8", {
-          method: "GET",
-          origin,
-          ip: "203.0.113.8",
-          headers: { Authorization: `Bearer ${auth}` },
-        }),
-        env,
-      );
-      expect(response.status).toBe(200);
-      await response.arrayBuffer();
-    }
-    const blocked = await handleRequest(
-      workerRequest("https://speed-measure.example/down?bytes=8", {
-        method: "GET",
-        origin,
-        ip: "203.0.113.8",
-        headers: { Authorization: `Bearer ${auth}` },
-      }),
-      env,
-    );
-    expect(blocked.status).toBe(429);
-    expect(await blocked.json()).toEqual({ error: "rate_limited", scope: "burst" });
-  });
-
   it("does not JS-copy a large /down when Range is ignored", async () => {
     const assets = new MemoryAssets();
     assets.honorRange = false;

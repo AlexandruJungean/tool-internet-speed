@@ -9,7 +9,7 @@ export {
   WARMUP_DOWNLOAD_BYTES,
 } from "../../shared/measurement-caps";
 export const WARMUP_UPLOAD_BYTES = 64 * 1024;
-export const PING_SAMPLES = 7;
+export const PING_SAMPLES = 5;
 
 export const DEFAULT_MEASUREMENT_BASE_URL = "https://speed-measure.alexandrujungean.workers.dev";
 
