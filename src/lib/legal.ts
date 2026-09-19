@@ -1,7 +1,7 @@
 export const LEGAL = {
   productName: "Internet Speed Test",
   serviceUrl: "https://speed.alexjungean.com",
-  measureUrl: "https://speed-measure.alexjungean.com",
+  measureUrl: "https://speed-measure.alexandrujungean.workers.dev",
   operatorLegalName: "Jungean-Herman Marius-Alexandru",
   operatorPublicName: "Alexandru Jungean",
   operatorCountry: "Romania",
@@ -23,7 +23,7 @@ export const LEGAL = {
   anpcUrl: "https://anpc.ro",
   effectiveDate: "19 September 2026",
   effectiveDateRo: "19 septembrie 2026",
-  version: "0.5",
+  version: "0.6",
 } as const;
 
 export const LEGAL_DOCUMENTS = [

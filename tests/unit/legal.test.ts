@@ -10,7 +10,7 @@ describe("legal constants", () => {
     expect(LEGAL.operatorCountry).toBe("Romania");
     expect(LEGAL.contactEmail).toBe("alex.jungean@gmail.com");
     expect(LEGAL.serviceUrl).toBe("https://speed.alexjungean.com");
-    expect(LEGAL.measureUrl).toBe("https://speed-measure.alexjungean.com");
+    expect(LEGAL.measureUrl).toBe("https://speed-measure.alexandrujungean.workers.dev");
     expect(LEGAL.toolsIndexUrl).toBe("https://alexjungean.com/tools");
   });
 
@@ -49,7 +49,8 @@ describe("legal constants", () => {
     expect(privacy).toMatch(/hashed IP/);
     expect(privacy).toMatch(/not an open proxy/);
     expect(privacy).toMatch(/certified/);
-    expect(privacy).toMatch(/until that host is approved/i);
+    expect(privacy).toMatch(/LEGAL\.measureUrl/);
+    expect(privacy).not.toMatch(/until that host is approved/i);
     expect(privacy).toMatch(/Search Console for the speed subdomain/);
     expect(privacy).toMatch(/DNS TXT/);
   });

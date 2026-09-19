@@ -1,7 +1,7 @@
 # Current state
 
 **Date:** 2026-09-19
-**Stage:** Phase 0.5 chrome is live on Netlify; Worker Hello World is up; no measurement routes yet
+**Stage:** Phase 1 implemented in this tree (Start + download-only). Worker Hello World is not replaced until `npm run worker:deploy`. Production UI is still Phase 0.5 chrome until a Netlify publish.
 
 | Item | Status |
 |---|---|
@@ -9,19 +9,20 @@
 | Local path | `~/projects/tool-internet-speed` |
 | origin | `https://github.com/AlexandruJungean/tool-internet-speed.git` |
 | Suite chrome | copied from `tool-compression` |
-| App | Next.js 16 static export; homepage is `h1.sr-only` + idle hint |
+| App | Next.js 16 static export; homepage is `h1.sr-only` + Start + download-only |
+| Worker code | `worker/` — `/health`, `/session`, `/down`, CORS, KV daily cap, burst bindings |
 | Netlify site | `speed-alexjungean` (`d83091cf-ae85-453a-8c5e-1bb0f66b819d`) |
 | Production URL | `https://speed.alexjungean.com` |
 | Default host URL | `https://speed-alexjungean.netlify.app` |
-| Published deploy | `6aae65037a3d3dcb00bf8137` (local `out/`, restored) |
-| Env vars in Netlify | none (you add them) |
+| Published deploy | `6aae65037a3d3dcb00bf8137` (Phase 0.5 chrome; Start not live yet) |
+| Env vars in Netlify | none (UI defaults to the workers.dev origin; optional `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL`) |
 | Git-triggered builds | not connected |
-| Measurement host | Hello World at `https://speed-measure.alexandrujungean.workers.dev` |
+| Measurement host | Hello World still at `https://speed-measure.alexandrujungean.workers.dev` until deploy |
 | Worker / KV / secrets | `speed-measure` / `speed-measure-rl` as `RL` / `RATE_LIMIT_SALT` + `SESSION_HMAC_KEY` |
 | Workers Paid | confirm in dashboard (Free cannot stream `/down`) |
 | Vanity measure host | postponed |
 | Search Console | DNS TXT present on `speed.alexjungean.com`; Verify + sitemap still need the Google UI |
-| `/tools` | do not list until Start is live (**Open**) |
+| `/tools` | do not list until Start is live on production (**Open**) |
 
 ## Production evidence
 
@@ -31,7 +32,7 @@
 | Canonical / sitemap | `https://speed.alexjungean.com` and `/privacy` `/terms` `/cookies` `/legal` |
 | `robots.txt` | `Allow: /` + sitemap URL |
 | HTTP → HTTPS | 301 to `https://speed.alexjungean.com/` |
-| Security headers | CSP, `nosniff`, `X-Frame-Options: DENY` |
+| Security headers | CSP (connect-src now includes the Worker origin in this tree), `nosniff`, `X-Frame-Options: DENY` |
 | DNS | managed NETLIFY record + Search Console TXT on `speed.alexjungean.com` |
 
 ## Phase 0 lock (do not change without a revision)
@@ -43,7 +44,14 @@
 - Rate limit: 5 hashed-IP tests per UTC day (KV), fail closed
 - Cost: Workers Paid list floor **$5/mo**; Cloudflare does not bill Worker egress
 
-Next: Phase 1 (Start + download) in a new conversation — copy
-`START-PROMPT.md`. Confirm Workers Paid before a 50 MiB `/down`. Search
-Console: **Verify** + submit `https://speed.alexjungean.com/sitemap.xml`.
-Do not move `alexjungean.com` nameservers.
+## Phase 1 leftovers (operator)
+
+1. Confirm Workers Paid.
+2. Put the `speed-measure-rl` namespace id in `worker/wrangler.jsonc`.
+3. `npm run worker:deploy` (secrets stay in the dashboard).
+4. Publish the UI (`npm run build` → `netlify deploy`). Do not set
+   `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` in Netlify unless you override the default.
+5. Search Console: **Verify** + submit `https://speed.alexjungean.com/sitemap.xml`.
+6. Do not list on `/tools` until production Start works. Do not move `alexjungean.com` nameservers.
+
+Next: Phase 2 (upload + latency/jitter + remaining rate-limit routes).

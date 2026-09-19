@@ -11,7 +11,8 @@ Browser `https://speed.alexjungean.com/`
   -> render Mbps down / Mbps up / ms
 ```
 
-Today the Worker still returns Hello World. Phase 1 replaces that script.
+The replacement script lives in `worker/`. The live `workers.dev` URL is
+still Hello World until `npm run worker:deploy`.
 
 ## Why not Netlify Functions for throughput
 

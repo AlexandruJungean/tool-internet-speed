@@ -55,7 +55,7 @@ export default function LegalNoticePage() {
                 </LegalLink>,
               ],
               [
-                "Measurement origin (planned)",
+                "Measurement origin",
                 <LegalLink key="measure" href={LEGAL.measureUrl}>
                   {LEGAL.measureUrl}
                 </LegalLink>,
@@ -88,17 +88,16 @@ export default function LegalNoticePage() {
           <p>
             {LEGAL.productName} is a free information-society service: a browser speed test for
             personal use. There is no price, subscription, or paid contract attached to the public
-            tool. Results are browser measurements to one {LEGAL.measureHostName} edge when that
-            host is live. They are not a certified ISP-lab result.
+            tool. Results are browser measurements to one {LEGAL.measureHostName} edge. They are not
+            a certified ISP-lab result.
           </p>
         </LegalArticle>
 
         <LegalArticle id="en-hosting" title="3. Hosting">
           <p>
             The published UI is hosted by {LEGAL.hostName}. The production hostname is{" "}
-            {LEGAL.serviceUrl.replace("https://", "")}. Measurement bytes, when approved, are
-            served by a {LEGAL.measureHostName} Worker at{" "}
-            {LEGAL.measureUrl.replace("https://", "")}.
+            {LEGAL.serviceUrl.replace("https://", "")}. Measurement bytes are served by a{" "}
+            {LEGAL.measureHostName} Worker at {LEGAL.measureUrl.replace("https://", "")}.
           </p>
           <p>
             {LEGAL.hostName} privacy:{" "}
@@ -159,8 +158,8 @@ export default function LegalNoticePage() {
         <LegalArticle id="ro-nature" title="2. Natura Serviciului">
           <p>
             {LEGAL.productName} este un serviciu gratuit: un test de viteză în browser. Nu este un
-            rezultat certificat de ISP. UI-ul este găzduit de {LEGAL.hostName}. Octeții de măsurare,
-            când sunt aprobați, sunt serviți de un Worker {LEGAL.measureHostName}.
+            rezultat certificat de ISP. UI-ul este găzduit de {LEGAL.hostName}. Octeții de măsurare
+            sunt serviți de un Worker {LEGAL.measureHostName} la {LEGAL.measureUrl}.
           </p>
         </LegalArticle>
         <LegalArticle id="ro-ip" title="3. Proprietate intelectuală">

@@ -13,8 +13,9 @@ Admin: <https://app.netlify.com/projects/speed-alexjungean>
 
 The UI is a static export (`output: "export"`). Throughput never runs inside a
 Netlify Function. Do not add environment variables in git. Add them in the
-Netlify UI if you need them; the app already falls back to
-`https://speed.alexjungean.com`.
+Netlify UI if you need them. `NEXT_PUBLIC_SITE_URL` falls back to
+`https://speed.alexjungean.com`. `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` falls
+back to `https://speed-measure.alexandrujungean.workers.dev`.
 
 ## First publish used
 
@@ -31,7 +32,8 @@ not connected yet (same as the other static suite tools).
 NETLIFY record → `speed-alexjungean.netlify.app`. HTTP 301s to HTTPS.
 
 Measurement host is Worker `speed-measure` at
-`https://speed-measure.alexandrujungean.workers.dev` (Hello World). Vanity
+`https://speed-measure.alexandrujungean.workers.dev`. Phase 1 code is
+`worker/`; the live URL is Hello World until wrangler deploy. Vanity
 `speed-measure.alexjungean.com` is postponed — Cloudflare Add a site rejects
 subdomains; do not onboard `alexjungean.com`. Clicks:
 [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). Contract:

@@ -2,7 +2,7 @@
 
 **Repository:** `tool-internet-speed`
 **Production domain:** `https://speed.alexjungean.com`
-**Status:** Phase 0.5 live; Phase 1 next (Start + download on `workers.dev`)
+**Status:** Phase 1 coded (Start + download). Deploy Worker + publish UI next; then Phase 2.
 **Updated:** 2026-09-19
 
 ## 1. Product decision
@@ -60,12 +60,13 @@ not reopen the host pick.
 Done and published at `https://speed.alexjungean.com`. See
 `docs/SHARED-SUITE.md` and `docs/CURRENT-STATE.md`.
 
-### Phase 1 — next
+### Phase 1 — coded, not published
 
-Start + download-only against
+Start + download-only in this repo. Worker script is `worker/` (`/health`,
+`/session`, `/down`, CORS, KV daily + session/down burst). UI defaults to
 `https://speed-measure.alexandrujungean.workers.dev`. Replace Hello World
-with `/health`, `/session`, `/down` (and CORS). Honest numbers. Workers Paid
-before a real 50 MiB stream.
+with `npm run worker:deploy` after Workers Paid and the KV id are set.
+Publish the UI before calling production Start live.
 
 ### Phase 2
 

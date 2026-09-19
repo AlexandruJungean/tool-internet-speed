@@ -38,7 +38,7 @@ export default function PrivacyPage() {
                 <LegalLink href={LEGAL.serviceUrl}>{LEGAL.serviceUrl}</LegalLink>
               </>,
               <>
-                Planned measurement origin:{" "}
+                Measurement origin:{" "}
                 <LegalLink href={LEGAL.measureUrl}>{LEGAL.measureUrl}</LegalLink>
               </>,
               <>
@@ -63,10 +63,9 @@ export default function PrivacyPage() {
         <LegalArticle id="en-scope" title="2. Scope">
           <p>
             This Privacy Policy applies to the public information-society service at{" "}
-            {LEGAL.serviceUrl} and, when the measurement host is approved and live, to test traffic
-            sent to {LEGAL.measureUrl}. It covers personal data processed when you visit the pages,
-            when a test runs, when you write to the contact address, and when public search tools
-            index the pages.
+            {LEGAL.serviceUrl} and to test traffic sent to {LEGAL.measureUrl}. It covers personal
+            data processed when you visit the pages, when a test runs, when you write to the contact
+            address, and when public search tools index the pages.
           </p>
           <p>
             It does not cover {LEGAL.portfolioUrl}, GitHub, {LEGAL.hostName}’s own platform accounts,
@@ -81,14 +80,10 @@ export default function PrivacyPage() {
         <LegalArticle id="en-architecture" title="3. What the Service does">
           <p>
             {LEGAL.productName} is a browser speed test. The UI is a static Next.js site hosted by{" "}
-            {LEGAL.hostName}. Throughput is not implemented inside a Netlify Function. When the
-            measurement host is live, Start sends download, upload, and small HTTP ping requests to
-            a {LEGAL.measureHostName} Worker at {LEGAL.measureUrl}. Mbps and ms are computed in this
-            browser from those transfers.
-          </p>
-          <p>
-            Until that host is approved and provisioned, the public UI does not run a throughput
-            test and does not send test payloads.
+            {LEGAL.hostName}. Throughput is not implemented inside a Netlify Function. Start opens a
+            short-lived session and measures download throughput against a {LEGAL.measureHostName}{" "}
+            Worker at {LEGAL.measureUrl}. Mbps is computed in this browser from that transfer.
+            Upload and HTTP ping are not scored in the current public build.
           </p>
           <p>The Service does not:</p>
           <LegalList
@@ -351,17 +346,17 @@ export default function PrivacyPage() {
           <p>
             Operatorul este {LEGAL.operatorLegalName} ({LEGAL.operatorPublicName}), persoană fizică
             stabilită în România. Serviciu: {LEGAL.productName},{" "}
-            <LegalLink href={LEGAL.serviceUrl}>{LEGAL.serviceUrl}</LegalLink>. Origin de măsurare
-            planificat: <LegalLink href={LEGAL.measureUrl}>{LEGAL.measureUrl}</LegalLink>. Contact:{" "}
+            <LegalLink href={LEGAL.serviceUrl}>{LEGAL.serviceUrl}</LegalLink>.             Origin de măsurare:{" "}
+            <LegalLink href={LEGAL.measureUrl}>{LEGAL.measureUrl}</LegalLink>. Contact:{" "}
             <LegalLink href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</LegalLink>.
           </p>
         </LegalArticle>
         <LegalArticle id="ro-architecture" title="2. Ce face Serviciul">
           <p>
             Interfața este un site static pe {LEGAL.hostName}. Testul de debit nu rulează într-o
-            Funcție Netlify. Când gazda de măsurare este live, Start trimite descărcare, încărcare
-            și ping HTTP către un Worker {LEGAL.measureHostName}. Mbps și ms se calculează în acest
-            browser. Până la aprobarea gazdei, UI-ul public nu trimite payload-uri de test.
+            Funcție Netlify. Start deschide o sesiune scurtă și măsoară descărcarea către un Worker{" "}
+            {LEGAL.measureHostName} la {LEGAL.measureUrl}. Mbps se calculează în acest browser.
+            Încărcarea și ping-ul HTTP nu sunt notate în versiunea publică actuală.
           </p>
         </LegalArticle>
         <LegalArticle id="ro-categories" title="3. Categorii de date">

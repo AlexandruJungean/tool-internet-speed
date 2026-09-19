@@ -55,10 +55,10 @@ export default function TermsPage() {
 
         <LegalArticle id="en-service" title="3. The Service">
           <p>
-            The Service is a free, one-action browser speed test. When the measurement host is live,
-            Start measures download throughput, upload throughput, and HTTP round-trip time to one{" "}
-            {LEGAL.measureHostName} Worker. Numbers are browser measurements in Mbps and ms, labelled
-            with the edge colo when the Worker provides it.
+            The Service is a free, one-action browser speed test. Start measures download throughput
+            to one {LEGAL.measureHostName} Worker at {LEGAL.measureUrl}. Numbers are browser
+            measurements in Mbps, labelled with the edge colo when the Worker provides it. Upload
+            throughput and HTTP round-trip time are not scored in the current public build.
           </p>
           <LegalList
             items={[
@@ -69,10 +69,6 @@ export default function TermsPage() {
               "A second Start replaces the previous numbers. Runs are not averaged.",
             ]}
           />
-          <p>
-            Until the measurement host is approved, the public UI does not run a live throughput
-            test.
-          </p>
         </LegalArticle>
 
         <LegalArticle id="en-eligibility" title="4. Eligibility">
@@ -219,8 +215,9 @@ export default function TermsPage() {
         <LegalArticle id="ro-service" title="2. Serviciul">
           <p>
             Este un test de viteză gratuit, dintr-o acțiune Start, către un singur Worker
-            Cloudflare, când gazda este live. Nu există conturi. Nu este un rezultat certificat de
-            ISP. Nu este un proxy deschis. Testele sunt limitate ca rată, durată și octeți.
+            Cloudflare la {LEGAL.measureUrl}. Versiunea publică actuală notează descărcarea. Nu
+            există conturi. Nu este un rezultat certificat de ISP. Nu este un proxy deschis. Testele
+            sunt limitate ca rată, durată și octeți.
           </p>
         </LegalArticle>
         <LegalArticle id="ro-aup" title="3. Folosire acceptabilă">

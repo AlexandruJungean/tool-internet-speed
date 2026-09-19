@@ -12,12 +12,15 @@ const eslintConfig = defineConfig([
   },
   globalIgnores([
     ".next/**",
+    ".next-e2e/**",
     "out/**",
     "build/**",
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
     "next-env.d.ts",
+    ".wrangler/**",
+    "worker/.wrangler/**",
   ]),
 ]);
 

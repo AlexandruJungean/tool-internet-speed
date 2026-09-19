@@ -3,9 +3,11 @@
 **Done:** Worker `speed-measure` (Hello World, Access off), KV
 `speed-measure-rl` bound as `RL`, secrets `RATE_LIMIT_SALT` and
 `SESSION_HMAC_KEY`. Origin:
-`https://speed-measure.alexandrujungean.workers.dev`.
+`https://speed-measure.alexandrujungean.workers.dev`. Phase 1 script is in
+`worker/`.
 
-**Not done:** Workers Paid (needed before real `/down`), vanity hostname.
+**Not done:** Workers Paid (needed before real `/down`), wrangler deploy of
+`worker/`, vanity hostname.
 
 The UI stays on Netlify. Do not add zone `alexjungean.com` and do not change
 that domain’s nameservers. Steps below are the record of how we got here.
@@ -98,15 +100,15 @@ That is the measurement host, not the public tool. The tool stays
 **Do not**
 
 - Put this URL in Search Console or on `alexjungean.com/tools`
-- Set `SPEED_MEASUREMENT_BASE_URL` in Netlify yet (no `/session` / `/down`)
 - Add zone `alexjungean.com` or NS records for `speed-measure`
 
 **Do**
 
-- Keep the tab/bookmark. Phase 1 code in this repo will call this origin.
-- After `/session`, `/down`, `/up`, `/ping` exist: Netlify UI →
-  `SPEED_MEASUREMENT_BASE_URL=https://speed-measure.alexandrujungean.workers.dev`
-  → rebuild.
+- Confirm Workers Paid, set the KV namespace id in `worker/wrangler.jsonc`,
+  then `npm run worker:deploy`. Secrets stay in the dashboard.
+- The UI already defaults to this origin. A Netlify
+  `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` is optional and only useful as an
+  override after `/down` exists.
 
 `speed-measure.alexjungean.com` is postponed. Cloudflare Add a site accepts
 only an apex; do not move `alexjungean.com` nameservers.

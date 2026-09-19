@@ -1,3 +1,7 @@
+import { DEFAULT_MEASUREMENT_BASE_URL } from "@/lib/contract";
+
+export const MEASUREMENT_CONNECT_SRC = DEFAULT_MEASUREMENT_BASE_URL;
+
 export const SECURITY_HEADER_VALUES = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -10,7 +14,7 @@ export const SECURITY_HEADER_VALUES = {
     "img-src 'self' blob: data:",
     "font-src 'self'",
     "worker-src 'self' blob:",
-    "connect-src 'self'",
+    `connect-src 'self' ${MEASUREMENT_CONNECT_SRC}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

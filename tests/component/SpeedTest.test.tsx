@@ -1,0 +1,65 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { SpeedTest } from "@/components/SpeedTest";
+import { MeasurementError } from "@/lib/measurement-error";
+import type { DownloadTestResult } from "@/lib/run-download-test";
+
+const sample = (mbps: number, colo: string): DownloadTestResult => ({
+  downloadMbps: mbps,
+  bytes: 12_500_000,
+  elapsedSeconds: 1,
+  colo,
+  regionLabel: `Cloudflare edge ${colo}`,
+  testsRemainingToday: 4,
+});
+
+describe("SpeedTest", () => {
+  it("activates Start with Enter when focused and replaces the previous result", async () => {
+    const runTest = vi
+      .fn()
+      .mockResolvedValueOnce(sample(100, "IAD"))
+      .mockResolvedValueOnce(sample(10, "ORD"));
+
+    render(<SpeedTest measurementBaseUrl="https://speed-measure.example" runTest={runTest} />);
+    const start = screen.getByRole("button", { name: "Start" });
+    start.focus();
+    expect(start).toHaveFocus();
+    fireEvent.keyDown(start, { key: "Enter", code: "Enter" });
+    fireEvent.click(start);
+
+    await waitFor(() => {
+      expect(screen.getByText("100.0")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/for example IAD/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => {
+      expect(screen.getByText("10.0")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("100.0")).not.toBeInTheDocument();
+    expect(screen.getByText(/for example ORD/)).toBeInTheDocument();
+    expect(runTest).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows an actionable daily cap message", async () => {
+    const runTest = vi.fn().mockRejectedValue(new MeasurementError("rate-limited-daily", "Daily limit reached. Try again tomorrow."));
+    render(<SpeedTest measurementBaseUrl="https://speed-measure.example" runTest={runTest} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("speed-test-error")).toHaveTextContent(
+        "Daily limit reached. Try again tomorrow.",
+      );
+    });
+  });
+
+  it("shows a timeout error", async () => {
+    const runTest = vi.fn().mockRejectedValue(new MeasurementError("timeout", "The download timed out."));
+    render(<SpeedTest measurementBaseUrl="https://speed-measure.example" runTest={runTest} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("speed-test-error")).toHaveTextContent(
+        "The download timed out. Check your connection and try Start again.",
+      );
+    });
+  });
+});

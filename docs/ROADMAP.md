@@ -8,14 +8,15 @@
 - [x] Phase 0 measurement contract + cost note
 - [x] Phase 0.5 shared chrome from `tool-compression` (live)
 - [x] Worker Hello World `https://speed-measure.alexandrujungean.workers.dev`
-- [ ] Phase 1 Start + download-only
+- [x] Phase 1 Start + download-only (in repo; Worker deploy + UI publish still operator)
 
 ## Next
 
-- [ ] Replace Hello World with contract routes (`/session`, `/down`, …)
+- [ ] Deploy Worker contract routes (`/session`, `/down`, `/health`) over Hello World
 - [ ] Workers Paid before a real 50 MiB `/down` (Free = 10 ms CPU)
-- [ ] Download + upload + latency UI
-- [ ] Rate limits (KV daily + binding burst, per contract)
+- [ ] Publish UI so production Start is live
+- [ ] Phase 2 upload + latency/jitter
+- [ ] Rate limits for `/up` and `/ping` in wrangler
 - [x] `speed.alexjungean.com`
 - [ ] Vanity `speed-measure.alexjungean.com` (postponed; do not move apex NS)
 - [ ] List on alexjungean.com/tools as **Open** (only when live)

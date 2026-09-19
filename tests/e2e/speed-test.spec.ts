@@ -1,0 +1,128 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const measure = "https://speed-measure.alexandrujungean.workers.dev";
+
+function sessionBody(colo: string) {
+  return {
+    token: `token-${colo}`,
+    expiresAt: Math.floor(Date.now() / 1000) + 45,
+    colo,
+    regionLabel: `Cloudflare edge ${colo}`,
+    limits: {
+      downloadMaxBytes: 52428800,
+      uploadMaxBytes: 26214400,
+      phaseMaxMs: 8000,
+      testsRemainingToday: 4,
+    },
+  };
+}
+
+async function mockMeasurement(page: Page, colo = "IAD", bytes = 125_000) {
+  await page.route(`${measure}/**`, async (route) => {
+    const request = route.request();
+    const origin = request.headers()["origin"] ?? "http://127.0.0.1:3020";
+    const cors = {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors });
+      return;
+    }
+    const url = request.url();
+    if (url.includes("/session")) {
+      await route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify(sessionBody(colo)),
+      });
+      return;
+    }
+    if (url.includes("/down")) {
+      await route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/octet-stream" },
+        body: Buffer.alloc(bytes),
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, headers: cors, body: "not found" });
+  });
+}
+
+test("Start is the first useful control and keyboard-activates", async ({ page }) => {
+  await mockMeasurement(page);
+  await page.goto("/");
+  const start = page.getByRole("button", { name: "Start" });
+  await expect(start).toBeVisible();
+  await start.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Measured to the nearest Cloudflare edge/)).toBeVisible();
+  await expect(page.getByText(/Mbps/).first()).toBeVisible();
+});
+
+test("a second Start replaces the previous colo, it does not average", async ({ page }) => {
+  let colo = "IAD";
+  await page.route(`${measure}/**`, async (route) => {
+    const request = route.request();
+    const origin = request.headers()["origin"] ?? "http://127.0.0.1:3020";
+    const cors = {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors });
+      return;
+    }
+    if (request.url().includes("/session")) {
+      await route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify(sessionBody(colo)),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { ...cors, "Content-Type": "application/octet-stream" },
+      body: Buffer.alloc(64_000),
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByText(/for example IAD/)).toBeVisible();
+  colo = "ORD";
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByText(/for example ORD/)).toBeVisible();
+  await expect(page.getByText(/for example IAD/)).toHaveCount(0);
+});
+
+test("daily cap shows an actionable rate-limited state", async ({ page }) => {
+  await page.route(`${measure}/**`, async (route) => {
+    const request = route.request();
+    const origin = request.headers()["origin"] ?? "http://127.0.0.1:3020";
+    const cors = {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors });
+      return;
+    }
+    await route.fulfill({
+      status: 429,
+      headers: { ...cors, "Content-Type": "application/json", "Retry-After": "3600" },
+      body: JSON.stringify({ error: "rate_limited", scope: "daily" }),
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByTestId("speed-test-error")).toHaveText(
+    "Daily limit reached. Try again tomorrow.",
+  );
+});

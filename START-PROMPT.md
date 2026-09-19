@@ -8,7 +8,7 @@ Copy everything below the separator into a new Cursor conversation opened from
 You are implementing **Internet Speed Test** in the private repository
 `tool-internet-speed` at `~/projects/tool-internet-speed` in Ubuntu/WSL.
 
-Goal: **Phase 1** per `IMPLEMENTATION-PLAN.md` — Start + download-only
+Goal: **Phase 2** per `IMPLEMENTATION-PLAN.md` — upload + latency/jitter
 against the live measurement Worker. Read `docs/CURRENT-STATE.md` first.
 
 Read `README.md`, `IMPLEMENTATION-PLAN.md`, and every file under `docs/`.
@@ -19,13 +19,15 @@ Hard constraints:
 - Git origin remains `https://github.com/AlexandruJungean/tool-internet-speed.git`
 - Production UI: `https://speed.alexjungean.com`
 - Measurement origin **now**: `https://speed-measure.alexandrujungean.workers.dev`
-  (Hello World only). Vanity `speed-measure.alexjungean.com` is postponed.
+  (Phase 1 routes in `worker/`; deploy if Hello World is still live). Vanity
+  `speed-measure.alexjungean.com` is postponed.
 - Do **not** add Cloudflare zone `alexjungean.com` or change that domain’s
   nameservers (Netlify DNS).
 - Homepage is the tool (`h1.sr-only`). No SEO landing or FAQ above the UI
 - Do not run the throughput test inside a Netlify Function
 - Do not claim ISP/Ookla certification
-- Do not set `SPEED_MEASUREMENT_BASE_URL` in Netlify until `/down` exists
+- UI already defaults to the workers.dev origin;
+  `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` in Netlify is optional
 - Do not list on `alexjungean.com/tools` until Start is real
 - Workers Free is 10 ms CPU — `/down` needs Workers Paid ($5/mo)
 - Copy chrome already exists; do not recopy from `tool-compression`
@@ -34,7 +36,8 @@ Hard constraints:
 - Dashboard leftovers: `docs/CLOUDFLARE-SETUP.md`
 
 Approved MVP: one Start action → download Mbps, upload Mbps, latency ms,
-honest one-region caveat, rate-limited. Phase 1 is download-only.
+honest one-region caveat, rate-limited. Phase 1 is download-only (coded).
+Phase 2 adds `/up`, `/ping`, and the remaining UI numbers.
 
 Out of scope: accounts, history, global server map, certified results.
 

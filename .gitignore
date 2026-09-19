@@ -5,6 +5,7 @@ node_modules/
 
 # Next.js / generated
 .next/
+.next-e2e/
 out/
 dist/
 build/
@@ -36,3 +37,7 @@ npm-debug.log*
 
 # Local Netlify folder
 .netlify
+
+# Wrangler
+.wrangler
+worker/.wrangler

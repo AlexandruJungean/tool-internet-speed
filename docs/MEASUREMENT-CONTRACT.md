@@ -1,6 +1,6 @@
 # Measurement contract (Phase 0)
 
-**Status:** numbers locked; Hello World Worker is live  
+**Status:** numbers locked; Phase 1 routes are in `worker/`; Hello World until deploy  
 **Picked host:** Cloudflare Worker (option 1)  
 **Updated:** 2026-09-19  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04

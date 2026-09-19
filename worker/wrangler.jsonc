@@ -1,0 +1,30 @@
+{
+  "name": "speed-measure",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-19",
+  "workers_dev": true,
+  "kv_namespaces": [
+    {
+      "binding": "RL",
+      "id": "REPLACE_WITH_SPEED_MEASURE_RL_ID"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "SESSION_RL",
+      "namespace_id": "580101",
+      "simple": {
+        "limit": 2,
+        "period": 60
+      }
+    },
+    {
+      "name": "DOWN_RL",
+      "namespace_id": "580102",
+      "simple": {
+        "limit": 4,
+        "period": 60
+      }
+    }
+  ]
+}
