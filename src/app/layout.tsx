@@ -38,6 +38,13 @@ export const metadata: Metadata = {
   applicationName: PRODUCT_NAME,
   authors: [{ name: "Alexandru Jungean", url: "https://alexjungean.com" }],
   creator: "Alexandru Jungean",
+  robots: {
+    index: true,
+    follow: true,
+  },
+  alternates: {
+    canonical: "/",
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },

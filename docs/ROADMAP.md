@@ -14,7 +14,7 @@
 - [ ] Approved measurement host (`speed-measure.alexjungean.com` Worker)
 - [ ] Download + upload + latency UI
 - [ ] Rate limits (KV daily + binding burst, per contract)
-- [ ] `speed.alexjungean.com`
+- [x] `speed.alexjungean.com`
 - [ ] List on alexjungean.com/tools as **Open** (only when live)
 
 ## Later

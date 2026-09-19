@@ -2,7 +2,7 @@
 
 **Repository:** `tool-internet-speed`
 **Production domain:** `https://speed.alexjungean.com`
-**Status:** Phase 0.5 chrome scaffolded; measurement host not approved
+**Status:** Phase 0.5 chrome live on Netlify; measurement host not approved
 **Updated:** 2026-09-19
 
 ## 1. Product decision

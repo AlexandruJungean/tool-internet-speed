@@ -128,7 +128,7 @@ export default function PrivacyPage() {
               [
                 "Search-property data",
                 "Crawl, impression, and query data about the public pages",
-                "Search Console for the speed subdomain, if configured",
+                "Search Console for the speed subdomain",
                 "No",
               ],
               [
@@ -228,8 +228,7 @@ export default function PrivacyPage() {
               </>,
               <>
                 <strong className="text-text">{LEGAL.searchConsoleOperator}</strong> — Search Console
-                for the public property, if configured, and Google Search when it crawls public
-                pages.
+                for the speed subdomain (DNS TXT), and Google Search when it crawls public pages.
               </>,
               <>
                 <strong className="text-text">{LEGAL.emailProvider}</strong> — if you write to{" "}

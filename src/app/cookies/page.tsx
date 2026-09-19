@@ -66,6 +66,10 @@ export default function CookiesPage() {
             Service does not use those identifiers. Showing a banner that has nothing to consent to
             would be misleading. Results stay in page memory for the current visit only.
           </p>
+          <p>
+            Search Console is verified with a DNS TXT record for the speed subdomain. It does not
+            place a tracking cookie through this application.
+          </p>
         </LegalArticle>
 
         <LegalArticle id="en-host" title="5. Hosting, caching, and the measurement host">
@@ -112,7 +116,8 @@ export default function CookiesPage() {
           <p>
             Aplicația nu setează cookie-uri first-party și nu scrie localStorage, sessionStorage
             sau IndexedDB. Nu există banner de consimțământ, deoarece nu există cookie-uri
-            neesențiale.
+            neesențiale. Search Console este verificat printr-o înregistrare DNS TXT, nu printr-un
+            cookie de tracking din această aplicație.
           </p>
         </LegalArticle>
         <LegalArticle id="ro-host" title="2. Gazda și măsurarea">

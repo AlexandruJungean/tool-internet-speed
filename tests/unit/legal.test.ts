@@ -50,6 +50,8 @@ describe("legal constants", () => {
     expect(privacy).toMatch(/not an open proxy/);
     expect(privacy).toMatch(/certified/);
     expect(privacy).toMatch(/until that host is approved/i);
+    expect(privacy).toMatch(/Search Console for the speed subdomain/);
+    expect(privacy).toMatch(/DNS TXT/);
   });
 
   it("does not claim the Romanian legal text is a complete translation", () => {

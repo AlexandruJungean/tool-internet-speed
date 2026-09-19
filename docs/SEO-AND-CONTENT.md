@@ -12,6 +12,14 @@ the product name. No hero, FAQ, keyword blocks, or pair-landing routes.
 Honest metadata in `layout.tsx` is enough (title, description, canonical).
 Do not invent usage counts or “best online speed test” claims.
 
+`robots.txt` allows `/` and points at `https://speed.alexjungean.com/sitemap.xml`
+(`/`, `/privacy`, `/terms`, `/cookies`, `/legal`).
+
+Search Console verification is DNS TXT on `speed.alexjungean.com`, same as the
+other tools. Do not add an HTML tag, Analytics, Tag Manager, or a Google JS
+snippet. Then submit the sitemap. Operator clicks are in
+[DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Open Graph
 
 Before launch, add a 1200×630 `src/app/social-card.png` and serve it with
