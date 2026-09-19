@@ -2,7 +2,7 @@
 
 **Status:** Free-only revision (2026-09-19). 25 MiB static download + 1 MiB upload posts. No Workers Paid.  
 **Host:** Cloudflare Worker, **Workers Free**  
-**Updated:** 2026-09-19  
+**Updated:** 2026-09-19 (TTL 90 s, TAO, incompressible payloads, Netlify CORS, KV slots)  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04
 
 This is the source of truth for payload sizes, duration caps, Mbps math,
@@ -95,6 +95,8 @@ Do not store throughput next to the token, the IP, or the hash.
 - `X-Content-Type-Options: nosniff`
 - Requires a session. Do not serve `/payload.bin` on the public URL.
 - Payload is a **pregenerated 25 MiB** Worker static asset (`worker/public/payload.bin`).
+  Bytes are CSPRNG-filled (no repeated 64 KiB block) so a compressing hop
+  cannot inflate Mbps.
   Static-asset requests do not spend the 10 ms Free CPU budget. The Worker
   only verifies the session, then `ASSETS.fetch()` (Range when `N` is below
   the file size). Do not generate or copy tens of mebibytes in JavaScript.
@@ -107,6 +109,8 @@ Do not store throughput next to the token, the IP, or the hash.
   CPU. The Free shrink is **1 MiB per POST**. Sequential POSTs until
   `UPLOAD_MAX_BYTES` or the phase time cap. Do not add Workers Paid for this.
 - Stream `request.body` and discard it. Never `arrayBuffer()` / `text()`.
+- Client fills each POST with `crypto.getRandomValues` (not zeros) so a
+  compressing hop cannot inflate Mbps.
 - `Content-Length` or received bytes over `UPLOAD_REQUEST_MAX_BYTES` → `413`.
 - `204` when the stream finishes.
 
@@ -114,17 +118,22 @@ Do not store throughput next to the token, the IP, or the hash.
 
 - `204` or `200` with a 0-byte body.
 - No server “think” delay. Do not hit KV on this path.
+- Echo `Timing-Allow-Origin` for the allowed `Origin` so
+  `responseStart − requestStart` is visible cross-origin. Never `*`.
 
 ### CORS
 
 Allow only:
 
 - `https://speed.alexjungean.com`
-- `http://localhost:3000`
+- `https://speed-alexjungean.netlify.app` (default Netlify host)
+- `http://localhost:3000` (not `127.0.0.1`)
+- Deploy Preview / branch deploys:
+  `https://<label>--speed-alexjungean.netlify.app`
 
 Methods `GET, POST, OPTIONS`. Header `Authorization, Content-Type`.
-`Access-Control-Allow-Origin` is the matching origin, never `*`.
-No cookies.
+`Access-Control-Allow-Origin` and `Timing-Allow-Origin` are the matching
+origin, never `*`. No cookies.
 
 ## 3. Caps
 
@@ -137,7 +146,7 @@ No cookies.
 | `WARMUP_DOWNLOAD_BYTES` | `256 * 1024` | Discarded. Not scored. |
 | `WARMUP_UPLOAD_BYTES` | `64 * 1024` | Discarded. Not scored. |
 | `PING_SAMPLES` | `7` | First sample discarded (warmup). |
-| `SESSION_TTL_MS` | `45_000` | Covers warmup + both phases + pings. |
+| `SESSION_TTL_MS` | `90_000` | Covers 4 × `CLIENT_PHASE_TIMEOUT_MS` (80 s) plus 10 s slack. |
 | `CLIENT_PHASE_TIMEOUT_MS` | `20_000` | Error if a phase has not finished. |
 | `DAILY_TESTS_PER_IP` | default `5`; live Worker var may be higher | UTC day. Fail closed. Worker env `DAILY_TESTS_PER_IP` (wrangler `vars`). Netlify env does not apply. |
 | `PARALLEL_STREAMS` | `1` | One download stream, sequential uploads. |
@@ -249,7 +258,7 @@ store Mbps/ms next to `ipHash`.
 
 | Layer | Mechanism | Rule |
 |---|---|---|
-| Daily tests | Workers KV | `rl:v1:{YYYY-MM-DD}:{ipHash}` count. Max **5** successful `/session` per UTC day. `expirationTtl` 172800. |
+| Daily tests | Workers KV | One key per test: `rl:v2:{YYYY-MM-DD}:{ipHash}:{slot}`. Max **5** successful `/session` per UTC day. List + rollback if the count exceeds the cap (fail closed on a race). `expirationTtl` 172800. |
 | Burst sessions | Rate Limiting binding | **2** `limit()` per **60 s** per `ipHash` on `/session`. |
 | Download burst | Rate Limiting binding | **4** `/down` per **60 s** per `ipHash`. |
 | Upload burst | Rate Limiting binding | **6** `/up` per **60 s** per `ipHash`. |
@@ -263,9 +272,9 @@ KV is the daily source of truth.
 On `/session`:
 
 1. If burst `limit()` fails → `429` + `Retry-After: 60`.
-2. If KV get/put throws → `503`. **Fail closed.** Do not issue a token.
-3. If count ≥ 5 → `429` + `Retry-After` until next UTC midnight.
-4. Else increment and issue the token.
+2. If KV list/put/delete throws → `503`. **Fail closed.** Do not issue a token.
+3. If the slot count is already at the cap → `429` + `Retry-After` until next UTC midnight.
+4. Else write a new slot key, list again, and delete + `429` if two writes raced over the cap.
 
 Do not increment the daily count for warmup-only traffic or for `/health`.
 

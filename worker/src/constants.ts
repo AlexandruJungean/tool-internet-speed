@@ -23,8 +23,19 @@ export function parseDailyTestsPerIp(raw: string | undefined): number {
 
 export const ALLOWED_ORIGINS = [
   "https://speed.alexjungean.com",
+  "https://speed-alexjungean.netlify.app",
   "http://localhost:3000",
 ] as const;
+
+/** Netlify Deploy Preview / branch deploys for this site only. */
+const NETLIFY_PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+--speed-alexjungean\.netlify\.app$/;
+
+export function isAllowedOrigin(origin: string): boolean {
+  if ((ALLOWED_ORIGINS as readonly string[]).includes(origin)) {
+    return true;
+  }
+  return NETLIFY_PREVIEW_ORIGIN.test(origin);
+}
 
 export const CORS_METHODS = "GET, POST, OPTIONS";
 export const CORS_HEADERS = "Authorization, Content-Type";

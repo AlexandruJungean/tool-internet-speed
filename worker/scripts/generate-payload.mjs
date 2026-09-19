@@ -3,22 +3,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DOWNLOAD_MAX_BYTES = 25 * 1024 * 1024;
-const CHUNK_BYTES = 64 * 1024;
+const RANDOM_FILL_MAX = 65_536;
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
 mkdirSync(publicDir, { recursive: true });
 
-const chunk = Buffer.alloc(CHUNK_BYTES);
-crypto.getRandomValues(chunk);
-
-const parts = [];
-let remaining = DOWNLOAD_MAX_BYTES;
-while (remaining > 0) {
-  const n = Math.min(remaining, CHUNK_BYTES);
-  parts.push(n === CHUNK_BYTES ? chunk : chunk.subarray(0, n));
-  remaining -= n;
+const payload = Buffer.alloc(DOWNLOAD_MAX_BYTES);
+for (let offset = 0; offset < payload.length; offset += RANDOM_FILL_MAX) {
+  crypto.getRandomValues(payload.subarray(offset, Math.min(offset + RANDOM_FILL_MAX, payload.length)));
 }
 
 const out = join(publicDir, "payload.bin");
-writeFileSync(out, Buffer.concat(parts));
-console.log(`wrote ${DOWNLOAD_MAX_BYTES} bytes to ${out}`);
+writeFileSync(out, payload);
+console.log(`wrote ${DOWNLOAD_MAX_BYTES} incompressible bytes to ${out}`);

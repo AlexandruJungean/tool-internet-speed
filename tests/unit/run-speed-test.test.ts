@@ -122,10 +122,14 @@ describe("runSpeedTest", () => {
     });
 
     let uploadCalls = 0;
+    const uploadBodies: Uint8Array[] = [];
     const result = await runSpeedTest("https://speed-measure.example", {
       fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
         if (String(input).includes("/up")) {
           uploadCalls += 1;
+          if (init?.body instanceof Uint8Array) {
+            uploadBodies.push(Uint8Array.from(init.body));
+          }
         }
         return fetchFn(input, init);
       }) as typeof fetch,
@@ -139,6 +143,8 @@ describe("runSpeedTest", () => {
     });
 
     expect(uploadCalls).toBe(2);
+    expect(uploadBodies.length).toBe(2);
+    expect(uploadBodies.every((body) => body.some((value) => value !== 0))).toBe(true);
     expect(result.uploadBytes).toBe(1_048_576);
     expect(result.uploadMbps).toBeCloseTo(8.388608);
   });

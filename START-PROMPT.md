@@ -44,8 +44,9 @@ Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
 - Do not add Workers Paid
 - Caps, Mbps math, CORS, rate limits: `docs/MEASUREMENT-CONTRACT.md`
   (Free-only revision, 2026-09-19)
-- CORS allowlist is only `https://speed.alexjungean.com` and
-  `http://localhost:3000` (not `127.0.0.1`)
+- CORS allowlist: `https://speed.alexjungean.com`,
+  `https://speed-alexjungean.netlify.app`, `http://localhost:3000`
+  (not `127.0.0.1`), plus `https://<label>--speed-alexjungean.netlify.app`
 - Suite chrome is already copied; do not recopy from `tool-compression`
 - Other tools → `https://alexjungean.com/tools`
 - Worker ops: `docs/CLOUDFLARE-SETUP.md`

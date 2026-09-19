@@ -52,6 +52,7 @@ describe("Worker /ping", () => {
     expect((await response.arrayBuffer()).byteLength).toBe(0);
     expect(response.headers.get("Cache-Control")).toMatch(/no-store/);
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
+    expect(response.headers.get("Timing-Allow-Origin")).toBe(origin);
     expect([...env.kv.store.values()]).toEqual(before);
   });
 

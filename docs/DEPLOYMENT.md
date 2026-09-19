@@ -39,7 +39,10 @@ npm run worker:deploy
 Confirm `POST /up` without a session is **401** (not 404), then update
 [CURRENT-STATE.md](CURRENT-STATE.md) with the new Worker version id.
 
-CORS for local testing is `http://localhost:3000`, not `http://127.0.0.1:3000`.
+CORS allows `https://speed.alexjungean.com`,
+`https://speed-alexjungean.netlify.app`, `http://localhost:3000` (not
+`127.0.0.1`), and Deploy Preview hosts
+`https://<label>--speed-alexjungean.netlify.app`.
 
 ## UI publish path
 

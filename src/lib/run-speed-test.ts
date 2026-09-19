@@ -10,6 +10,7 @@ import {
   type SessionResponse,
 } from "@/lib/contract";
 import { displayLatencyMs, jitterMs } from "@/lib/latency";
+import { fillIncompressible } from "@/lib/incompressible";
 import { errorFromResponse, MeasurementError, type SpeedTestPartial } from "@/lib/measurement-error";
 import { throughputMbps } from "@/lib/throughput";
 
@@ -307,6 +308,7 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
     bytes: number,
     extra?: AbortSignal,
   ): Promise<{ t0: number; tEnd: number } | "aborted"> {
+    fillIncompressible(scratch.subarray(0, bytes));
     const t0 = now();
     let response: Response;
     try {

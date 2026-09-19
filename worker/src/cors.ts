@@ -1,16 +1,17 @@
-import { ALLOWED_ORIGINS, CORS_HEADERS, CORS_METHODS } from "./constants";
+import { CORS_HEADERS, CORS_METHODS, isAllowedOrigin } from "./constants";
 
 export function allowedOrigin(origin: string | null): string | null {
-  if (!origin) {
+  if (!origin || !isAllowedOrigin(origin)) {
     return null;
   }
-  return (ALLOWED_ORIGINS as readonly string[]).includes(origin) ? origin : null;
+  return origin;
 }
 
 export function corsHeaders(origin: string | null): Headers {
   const headers = new Headers();
   if (origin) {
     headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Timing-Allow-Origin", origin);
     headers.set("Vary", "Origin");
     headers.set("Access-Control-Allow-Methods", CORS_METHODS);
     headers.set("Access-Control-Allow-Headers", CORS_HEADERS);

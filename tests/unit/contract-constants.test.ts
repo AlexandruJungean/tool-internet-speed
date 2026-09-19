@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  CLIENT_PHASE_TIMEOUT_MS,
   DOWNLOAD_MAX_BYTES,
   PHASE_MAX_MS,
+  SESSION_TTL_MS,
   UPLOAD_MAX_BYTES,
   UPLOAD_REQUEST_MAX_BYTES,
 } from "@/lib/contract";
 import {
   DOWNLOAD_MAX_BYTES as workerDownloadMax,
   PHASE_MAX_MS as workerPhaseMax,
+  SESSION_TTL_MS as workerSessionTtl,
   UPLOAD_MAX_BYTES as workerUploadMax,
   UPLOAD_REQUEST_MAX_BYTES as workerUploadRequestMax,
 } from "../../worker/src/constants";
@@ -18,7 +21,13 @@ describe("shared measurement caps", () => {
     expect(DOWNLOAD_MAX_BYTES).toBe(workerDownloadMax);
     expect(UPLOAD_MAX_BYTES).toBe(workerUploadMax);
     expect(UPLOAD_REQUEST_MAX_BYTES).toBe(workerUploadRequestMax);
+    expect(SESSION_TTL_MS).toBe(workerSessionTtl);
     expect(DOWNLOAD_MAX_BYTES).toBe(25 * 1024 * 1024);
     expect(UPLOAD_REQUEST_MAX_BYTES).toBe(1 * 1024 * 1024);
+  });
+
+  it("keeps the session token alive for all four client phase timeouts", () => {
+    expect(SESSION_TTL_MS).toBeGreaterThanOrEqual(4 * CLIENT_PHASE_TIMEOUT_MS);
+    expect(SESSION_TTL_MS).toBe(90_000);
   });
 });

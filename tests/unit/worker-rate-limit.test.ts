@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseDailyTestsPerIp } from "../../worker/src/constants";
 import { handleRequest } from "../../worker/src/index";
+import { consumeDailyTest } from "../../worker/src/rate-limit";
 import { MemoryKv, testEnv, workerRequest } from "../helpers/worker-env";
 
 const origin = "https://speed.alexjungean.com";
@@ -43,8 +44,8 @@ describe("Worker rate limits", () => {
     expect(blocked.headers.get("Retry-After")).toBeTruthy();
     const body = (await blocked.json()) as { error: string; scope: string };
     expect(body).toEqual({ error: "rate_limited", scope: "daily" });
-    expect([...env.kv.store.values()]).toEqual(["5"]);
-    expect(env.kv.store.size).toBe(1);
+    expect([...env.kv.store.values()]).toEqual(["1", "1", "1", "1", "1"]);
+    expect(env.kv.store.size).toBe(5);
   });
 
   it("honors DAILY_TESTS_PER_IP from the Worker env", async () => {
@@ -53,12 +54,13 @@ describe("Worker rate limits", () => {
       const response = await openSession(env);
       expect(response.status).toBe(200);
     }
-    expect([...env.kv.store.values()]).toEqual(["6"]);
+    expect(env.kv.store.size).toBe(6);
+    expect([...env.kv.store.values()].every((value) => value === "1")).toBe(true);
   });
 
-  it("returns 503 and no token when KV get fails", async () => {
+  it("returns 503 and no token when KV list fails", async () => {
     const kv = new MemoryKv();
-    kv.throwOnGet = true;
+    kv.throwOnList = true;
     const env = testEnv({ kv });
     const response = await openSession(env);
     expect(response.status).toBe(503);
@@ -83,7 +85,7 @@ describe("Worker rate limits", () => {
     expect(blocked.status).toBe(429);
     expect(await blocked.json()).toEqual({ error: "rate_limited", scope: "burst" });
     expect(blocked.headers.get("Retry-After")).toBe("60");
-    expect([...env.kv.store.values()]).toEqual(["2"]);
+    expect(env.kv.store.size).toBe(2);
   });
 
   it("does not increment KV on /health or OPTIONS", async () => {
@@ -99,5 +101,18 @@ describe("Worker rate limits", () => {
     expect(health.status).toBe(204);
     expect(options.status).toBe(204);
     expect(env.kv.store.size).toBe(0);
+  });
+
+  it("does not issue two tokens when two consumes race the last daily slot", async () => {
+    const env = testEnv({ dailyTestsPerIp: "2" });
+    const now = Date.UTC(2026, 8, 19);
+    expect((await consumeDailyTest(env, "same-hash", now)).ok).toBe(true);
+    const [first, second] = await Promise.all([
+      consumeDailyTest(env, "same-hash", now),
+      consumeDailyTest(env, "same-hash", now),
+    ]);
+    const wins = [first, second].filter((result) => result.ok).length;
+    expect(wins).toBeLessThanOrEqual(1);
+    expect(env.kv.store.size).toBeLessThanOrEqual(2);
   });
 });
