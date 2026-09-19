@@ -36,23 +36,16 @@ Next.js App Router, TypeScript, Tailwind CSS, Netlify for the UI. Measurement
 host is Cloudflare Worker `speed-measure` per
 `docs/MEASUREMENT-CONTRACT.md`. Git origin stays HTTPS.
 
-## Read first
+## Source of truth
 
 1. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md) — live IDs and leftovers
-2. [START-PROMPT.md](START-PROMPT.md) — paste this into a new chat
-3. [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md)
-4. [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md)
-5. [docs/UX-AND-INTERACTION.md](docs/UX-AND-INTERACTION.md)
-6. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-7. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
-8. [docs/CLOUDFLARE-SETUP.md](docs/CLOUDFLARE-SETUP.md)
-9. [docs/SHARED-SUITE.md](docs/SHARED-SUITE.md)
-10. [docs/SECURITY-AND-PRIVACY.md](docs/SECURITY-AND-PRIVACY.md)
-11. [docs/SEO-AND-CONTENT.md](docs/SEO-AND-CONTENT.md)
-12. [docs/TESTING-AND-QUALITY.md](docs/TESTING-AND-QUALITY.md)
-13. [docs/ROADMAP.md](docs/ROADMAP.md)
-14. [docs/FOOTER-REQUIREMENT.md](docs/FOOTER-REQUIREMENT.md)
-15. [docs/BRANDING-AND-DESIGN-SYSTEM.md](docs/BRANDING-AND-DESIGN-SYSTEM.md)
+2. [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md) — caps, Mbps, latency, rate limits, cost
+
+Handoff for a new chat: [START-PROMPT.md](START-PROMPT.md).
+
+Other `docs/` files are supporting (product, UX, deploy, suite chrome, legal
+footer). Do not recopy chrome from `tool-compression`. Do not delete legal
+pages. If a supporting doc disagrees with the two files above, believe those.
 
 ```bash
 cd ~/projects/tool-internet-speed

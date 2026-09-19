@@ -33,13 +33,3 @@
   for = "/opengraph-image.png"
   [headers.values]
     Content-Type = "image/png"
-
-[[headers]]
-  for = "/twitter-image"
-  [headers.values]
-    Content-Type = "image/png"
-
-[[headers]]
-  for = "/twitter-image.png"
-  [headers.values]
-    Content-Type = "image/png"

@@ -22,9 +22,8 @@ Git-triggered Netlify builds are connected. That republishes the **UI only**.
 It does not deploy the Worker and does not change the daily cap.
 
 Daily tests / IP is Worker var `DAILY_TESTS_PER_IP` in
-`worker/wrangler.jsonc`. A Netlify `SPEED_TEST_DAILY_LIMIT_PER_IP` does
-nothing — the Next.js export never reads it. After changing the Worker var,
-run `npm run worker:deploy`.
+`worker/wrangler.jsonc`. After changing it, run `npm run worker:deploy`.
+Caps: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
 `netlify.toml` has Node 22. CI is `.github/workflows/ci.yml` (gitleaks +
 quality/e2e, SHA-pinned, no deploy). Live IDs:
@@ -69,10 +68,9 @@ subdomain. No HTML tag, no site env, no Analytics, no Tag Manager.
 Property: URL-prefix `https://speed.alexjungean.com` (verified). Sitemap
 `https://speed.alexjungean.com/sitemap.xml` submitted.
 
-Listing on `alexjungean.com/tools` as **Open** is applied in
-`AlexandruJungean/alexandru-jungean-website` (`tools.html`). Merge
-https://github.com/AlexandruJungean/alexandru-jungean-website/pull/8
-to publish the row.
+Listing on `alexjungean.com/tools` as **Open** is in
+`AlexandruJungean/alexandru-jungean-website` (`tools.html`, PR #8 merged).
+Live row confirm: [CURRENT-STATE.md](CURRENT-STATE.md).
 
 ```text
 https://github.com/AlexandruJungean/tool-internet-speed.git

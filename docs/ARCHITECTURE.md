@@ -8,7 +8,7 @@ Browser `https://speed.alexjungean.com/`
   -> POST /session (Worker + KV)
   -> GET /down (session check, then 25 MiB static asset)
   -> POST /up (session check, stream-discard 1 MiB posts, 5 MiB cap)
-  -> GET /ping × 7 (HTTP RTT; first sample discarded)
+  -> GET /ping × 5 (HTTP RTT; first sample discarded)
   -> render download Mbps + upload Mbps + latency ms
 ```
 

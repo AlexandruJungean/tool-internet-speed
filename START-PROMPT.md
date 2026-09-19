@@ -8,8 +8,10 @@ Copy everything below the separator into a new Cursor conversation opened from
 You are continuing **Internet Speed Test** in the private repository
 `tool-internet-speed` at `~/projects/tool-internet-speed` in Ubuntu/WSL.
 
-Read `docs/CURRENT-STATE.md` first. Then `README.md` and every file under
-`docs/`. Inspect the repo before editing. Do not commit unless I ask.
+Read `docs/CURRENT-STATE.md` first, then
+`docs/MEASUREMENT-CONTRACT.md`. Those two are the source of truth. Other
+`docs/` files are supporting — do not recopy suite chrome, do not delete
+legal pages. Inspect the repo before editing. Do not commit unless I ask.
 
 ## Where things are
 

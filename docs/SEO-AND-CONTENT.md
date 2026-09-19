@@ -26,9 +26,9 @@ Analytics, Tag Manager, or a Google JS snippet.
 
 ## Open Graph
 
-Done: 1200×630 `src/app/social-card.png` is served by `opengraph-image.tsx`
-and `twitter-image.tsx` (same pattern as `tool-password-generator`). Do not
-generate a generic OG image in code.
+One 1200×630 PNG: `src/app/social-card.png`, served at `/opengraph-image`.
+Twitter metadata uses that same URL. Do not add a second image route or a
+generic OG generator.
 
 ## Suite index
 

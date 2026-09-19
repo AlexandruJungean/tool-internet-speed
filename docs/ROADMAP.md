@@ -16,6 +16,6 @@ Leftovers live in one place: [CURRENT-STATE.md](CURRENT-STATE.md).
 - [x] Production UI `6aae86eb3851a70008597ef1` (download · upload · ping + OG)
 - [x] Search Console: Verify + sitemap for `https://speed.alexjungean.com`
 - [x] GitHub Actions CI (`.github/workflows/ci.yml`)
-- [x] Open row on `alexjungean.com/tools` (merged https://github.com/AlexandruJungean/alexandru-jungean-website/pull/8)
+- [x] Open row merged in the site repo (`alexandru-jungean-website#8`). Live confirm: [CURRENT-STATE.md](CURRENT-STATE.md).
 
 Do not add Workers Paid.

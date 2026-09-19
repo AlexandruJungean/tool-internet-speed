@@ -3,6 +3,7 @@ import {
   CLIENT_PHASE_TIMEOUT_MS,
   DOWNLOAD_MAX_BYTES,
   PHASE_MAX_MS,
+  PING_SAMPLES,
   SESSION_TTL_MS,
   UPLOAD_MAX_BYTES,
   UPLOAD_REQUEST_MAX_BYTES,
@@ -27,6 +28,7 @@ describe("shared measurement caps", () => {
     expect(WARMUP_DOWNLOAD_BYTES).toBe(workerWarmupDownload);
     expect(DOWNLOAD_MAX_BYTES).toBe(25 * 1024 * 1024);
     expect(UPLOAD_REQUEST_MAX_BYTES).toBe(1 * 1024 * 1024);
+    expect(PING_SAMPLES).toBe(5);
   });
 
   it("keeps the session token alive for all four client phase timeouts", () => {

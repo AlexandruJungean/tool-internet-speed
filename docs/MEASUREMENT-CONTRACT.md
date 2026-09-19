@@ -2,7 +2,7 @@
 
 **Status:** Free-only revision (2026-09-19). 25 MiB static download + 1 MiB upload posts. No Workers Paid.  
 **Host:** Cloudflare Worker, **Workers Free**  
-**Updated:** 2026-09-19 (TTL 90 s, upload Mbps = sum of POST durations, KV GET+PUT)  
+**Updated:** 2026-09-19 (SESSION_RL only, `PING_SAMPLES` 5)  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04
 
 This is the source of truth for payload sizes, duration caps, Mbps math,
@@ -88,8 +88,10 @@ TTL **90 seconds**. Bind to the hashed client IP. `/down`, `/up`, and `/ping`
 without a valid `Authorization: Bearer` token return `401`.
 
 A successful `/session` consumes one daily test immediately. Later `/down`,
-`/up`, or `/ping` failures do not refund the slot. Burst limits leave slack
-for one complete Start plus a retry in the same minute.
+`/up`, or `/ping` failures do not refund the slot. `SESSION_RL` is **2**
+`limit()` per **60 s** on `/session` — one Start plus a retry in the same
+minute. `/down`, `/up`, and `/ping` are gated by the session token, byte
+caps, and the 90 s TTL. There are no per-route Rate Limiting bindings.
 
 Do not store throughput next to the token, the IP, or the hash.
 
@@ -148,11 +150,11 @@ origin, never `*`. No cookies.
 |---|---|---|
 | `PHASE_MAX_MS` | `8_000` | Client abort for download and for upload. |
 | `DOWNLOAD_MAX_BYTES` | `25 * 1024 * 1024` (25 MiB) | Static-asset clamp on `/down`. Free-plan file-size max. |
-| `UPLOAD_MAX_BYTES` | `5 * 1024 * 1024` (5 MiB) | Client cap across sequential `/up` POSTs. Fits burst **6** `/up` / 60 s (1 warmup + 5). |
+| `UPLOAD_MAX_BYTES` | `5 * 1024 * 1024` (5 MiB) | Client cap across sequential `/up` POSTs (1 warmup + up to 5 scored 1 MiB posts). |
 | `UPLOAD_REQUEST_MAX_BYTES` | `1 * 1024 * 1024` (1 MiB) | Server clamp on one `/up`. Keeps discard inside 10 ms CPU. |
 | `WARMUP_DOWNLOAD_BYTES` | `256 * 1024` | Discarded. Not scored. |
 | `WARMUP_UPLOAD_BYTES` | `64 * 1024` | Discarded. Not scored. |
-| `PING_SAMPLES` | `7` | First sample discarded (warmup). |
+| `PING_SAMPLES` | `5` | First sample discarded (warmup). Median of the remaining 4. |
 | `SESSION_TTL_MS` | `90_000` | Covers 4 × `CLIENT_PHASE_TIMEOUT_MS` (80 s) plus 10 s slack. |
 | `CLIENT_PHASE_TIMEOUT_MS` | `20_000` | Error if a phase has not finished. |
 | `DAILY_TESTS_PER_IP` | default `5`; live Worker var may be higher | UTC day. Fail closed. Worker env `DAILY_TESTS_PER_IP` (wrangler `vars`). Netlify env does not apply. |
@@ -165,7 +167,7 @@ A complete **Free** Start uses one session and this order:
 3. Measurement `/down` (abort at `PHASE_MAX_MS` or when `DOWNLOAD_MAX_BYTES` arrive)
 4. Warmup `POST /up` 64 KiB (discarded)
 5. Sequential `POST /up` 1 MiB until `UPLOAD_MAX_BYTES` or `PHASE_MAX_MS`. An in-flight POST is aborted at the phase cap and is not scored.
-6. `GET /ping` × 7 (first discarded)
+6. `GET /ping` × 5 (first discarded)
 
 A second Start opens a new session and **replaces** the previous numbers. Do
 not average runs.
@@ -236,8 +238,8 @@ For each `/ping`:
 2. If that entry is missing, use
    `rttMs = performance.now() after headers − performance.now() before fetch`.
 
-Collect 7 samples. Discard the first. **Latency** is the median of the
-remaining 6, displayed as an integer millisecond.
+Collect 5 samples. Discard the first. **Latency** is the median of the
+remaining 4, displayed as an integer millisecond.
 
 **Jitter** (optional, same samples): mean consecutive absolute difference
 
@@ -269,11 +271,8 @@ store Mbps/ms next to `ipHash`.
 | Layer | Mechanism | Rule |
 |---|---|---|
 | Daily tests | Workers KV | One key per IP per UTC day: `rl:{YYYY-MM-DD}:{ipHash}`. GET the integer, increment, PUT. Max **5** successful `/session` per UTC day (Worker var may be higher). No `list`. A race may overshoot by 1 (last write wins). `expirationTtl` 172800. |
-| Burst sessions | Rate Limiting binding | **2** `limit()` per **60 s** per `ipHash` on `/session`. |
-| Download burst | Rate Limiting binding | **6** `/down` per **60 s** per `ipHash` (2 Starts: warmup + measure). |
-| Upload burst | Rate Limiting binding | **10** `/up` per **60 s** per `ipHash` (1 Start is 6; slack for a retry). |
-| Ping burst | Rate Limiting binding | **30** `/ping` per **60 s** per `ipHash` (2 Starts are 14). |
-| Bytes / time | constants in §3 | Enforced even when rate limit allows the request. |
+| Burst sessions | Rate Limiting binding `SESSION_RL` | **2** `limit()` per **60 s** per `ipHash` on `/session`. Only Rate Limiting binding. |
+| Bytes / time | constants in §3 | Enforced even when the session burst allows `/session`. |
 
 The Rate Limiting binding is **per Cloudflare location**, windows **10 or
 60 seconds only**, and eventually consistent. It cannot express “5 per day”.
@@ -323,14 +322,14 @@ must 404 `/payload.bin` and require a session on `/down`.
 
 ### Requests per Start
 
-One Free Start is about **16** Worker invocations (1 session, 2 downloads,
-6 uploads worst case, 7 pings). OPTIONS and `/health` extra.
+One Free Start is about **14** Worker invocations (1 session, 2 downloads,
+6 uploads worst case, 5 pings). OPTIONS and `/health` extra.
 
-| Volume | Tests / month | Requests (×16) | KV writes (×1 `/session`) | Estimated bill |
+| Volume | Tests / month | Requests (×14) | KV writes (×1 `/session`) | Estimated bill |
 |---|---|---|---|---|
-| Solo / household | 150 | 2.4k | 150 | **$0** |
-| Light public (100 IPs × 5/day) | 15k | 240k | 15k | **$0** (under 1,000 KV writes/day) |
-| Busy public (1k IPs × 5/day) | 150k | 2.4M | 150k | **$0** until the daily 1,000 KV-write cap, then 503 |
+| Solo / household | 150 | 2.1k | 150 | **$0** |
+| Light public (100 IPs × 5/day) | 15k | 210k | 15k | **$0** (under 1,000 KV writes/day) |
+| Busy public (1k IPs × 5/day) | 150k | 2.1M | 150k | **$0** until the daily 1,000 KV-write cap, then 503 |
 | Uncapped abuse | unbounded | can hit 100k requests/day | hits 1,000 writes/day | fail closed; no Paid bill |
 
 Worst-case payload per allowed UI test: **25 MiB down + 5 MiB up**. At the
