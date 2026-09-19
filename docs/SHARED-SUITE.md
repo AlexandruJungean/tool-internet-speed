@@ -76,5 +76,5 @@ product color.
 
 The page is the tool. Legal copy lives on `/privacy`, `/terms`, `/cookies`,
 `/legal`. Do not add pair/landing routes or marketing sections to rank. When
-the app is live, list it on `alexjungean.com/tools` as **Open**. Until then,
-do not publish a dead Open link.
+production Start is live, list it on `alexjungean.com/tools` as **Open**.
+Until then, do not publish a dead Open link. Phase 1 is download-only.

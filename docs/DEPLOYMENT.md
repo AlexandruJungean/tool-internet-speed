@@ -26,6 +26,15 @@ back to `https://speed-measure.alexandrujungean.workers.dev`.
 `netlify.toml` has Node 22 and a build command for a later Git link. Git is
 not connected yet (same as the other static suite tools).
 
+## Worker publish (Phase 1)
+
+1. Put the `speed-measure-rl` id in `worker/wrangler.jsonc`.
+2. `npm run worker:deploy` (generates gitignored `payload.bin`, then wrangler).
+3. Stay on Workers Free. Confirm
+   `https://speed-measure.alexandrujungean.workers.dev/health` is 204.
+4. Then publish the UI as above. CORS for local testing is
+   `http://localhost:3000`, not `http://127.0.0.1:3000`.
+
 ## DNS
 
 `alexjungean.com` is a Netlify DNS zone. `speed.alexjungean.com` is a managed

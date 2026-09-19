@@ -12,9 +12,10 @@
 
 ## Next
 
-- [ ] Deploy Worker contract routes (`/session`, `/down`, `/health`) over Hello World
+- [ ] Deploy Worker (`/health`, `/session`, `/down`) over Hello World
 - [ ] Publish UI so production Start is live
-- [ ] Phase 2 upload + latency/jitter (upload needs Workers Paid or a further shrink)
+- [ ] Phase 2 `/ping` + latency UI on Free
+- [ ] `/up` only with Workers Paid or a further shrink
 - [ ] Workers Paid only if we want `/up` or a 50 MiB generated `/down`
 - [ ] Rate limits for `/up` and `/ping` in wrangler
 - [x] `speed.alexjungean.com`

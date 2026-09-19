@@ -11,8 +11,9 @@ Browser `https://speed.alexjungean.com/`
   -> upload + ping wait for Phase 2 / Paid
 ```
 
-The replacement script lives in `worker/`. The live `workers.dev` URL is
-still Hello World until `npm run worker:deploy`.
+The Worker script lives in `worker/`. Download is a 25 MiB static asset
+behind `/session`. The live `workers.dev` URL is still Hello World until
+`npm run worker:deploy`.
 
 ## Why not Netlify Functions for throughput
 

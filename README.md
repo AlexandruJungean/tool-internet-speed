@@ -41,21 +41,21 @@ host is Cloudflare Worker `speed-measure` per
 
 ## Read first
 
-1. [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md)
-2. [START-PROMPT.md](START-PROMPT.md)
-3. [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md)
-4. [docs/UX-AND-INTERACTION.md](docs/UX-AND-INTERACTION.md)
-5. [docs/SHARED-SUITE.md](docs/SHARED-SUITE.md)
-6. [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md)
-7. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-8. [docs/SECURITY-AND-PRIVACY.md](docs/SECURITY-AND-PRIVACY.md)
-9. [docs/BRANDING-AND-DESIGN-SYSTEM.md](docs/BRANDING-AND-DESIGN-SYSTEM.md)
-10. [docs/FOOTER-REQUIREMENT.md](docs/FOOTER-REQUIREMENT.md)
-11. [docs/SEO-AND-CONTENT.md](docs/SEO-AND-CONTENT.md)
-12. [docs/TESTING-AND-QUALITY.md](docs/TESTING-AND-QUALITY.md)
-13. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
-14. [docs/ROADMAP.md](docs/ROADMAP.md)
-15. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md)
+1. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md)
+2. [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md)
+3. [START-PROMPT.md](START-PROMPT.md)
+4. [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md)
+5. [docs/UX-AND-INTERACTION.md](docs/UX-AND-INTERACTION.md)
+6. [docs/SHARED-SUITE.md](docs/SHARED-SUITE.md)
+7. [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md)
+8. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+9. [docs/SECURITY-AND-PRIVACY.md](docs/SECURITY-AND-PRIVACY.md)
+10. [docs/BRANDING-AND-DESIGN-SYSTEM.md](docs/BRANDING-AND-DESIGN-SYSTEM.md)
+11. [docs/FOOTER-REQUIREMENT.md](docs/FOOTER-REQUIREMENT.md)
+12. [docs/SEO-AND-CONTENT.md](docs/SEO-AND-CONTENT.md)
+13. [docs/TESTING-AND-QUALITY.md](docs/TESTING-AND-QUALITY.md)
+14. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+15. [docs/ROADMAP.md](docs/ROADMAP.md)
 16. [docs/CLOUDFLARE-SETUP.md](docs/CLOUDFLARE-SETUP.md)
 
 ```bash
@@ -68,7 +68,7 @@ Local UI: <http://localhost:3000>
 
 Required scripts: `lint`, `typecheck`, `test`, `test:e2e`, `build`.
 
-Phase 1 is in this tree on Workers Free (25 MiB static download). Deploy the
-Worker (`npm run worker:deploy`), then publish the UI. Phase 2 is upload +
-latency. Copy `START-PROMPT.md` into a new conversation for that. Do not move
+Phase 1 is in this tree on Workers Free (25 MiB static download). Next:
+deploy the Worker, publish the UI, then Phase 2 latency on Free (no `/up`).
+Copy `START-PROMPT.md` into a new conversation. Do not move
 `alexjungean.com` nameservers.

@@ -53,4 +53,6 @@
 4. Search Console: **Verify** + submit `https://speed.alexjungean.com/sitemap.xml`.
 5. Do not list on `/tools` until production Start works. Do not move `alexjungean.com` nameservers.
 
-Next: Phase 2 (upload + latency/jitter). Upload needs Paid or another shrink.
+Handoff for a new chat: copy `START-PROMPT.md`. Next is Phase 1 go-live
+(Worker deploy + UI publish), then Phase 2 latency on Free. Upload needs
+Paid or another shrink.

@@ -1,6 +1,6 @@
 # UX and interaction contract
 
-**Status:** normative for Phase 1
+**Status:** normative for Phase 1 (download-only on Workers Free)
 
 ## Shared chrome
 
@@ -9,7 +9,8 @@ See `docs/SHARED-SUITE.md`.
 
 ## Objective
 
-**Start → download → upload → numbers.** No marketing gate, no extra fields.
+**Start → download → numbers.** Upload and latency are shown as `—` until
+Phase 2. No marketing gate, no extra fields.
 
 ## First viewport
 
@@ -22,9 +23,13 @@ Idle hint: download · 25 MiB · one Cloudflare edge
 
 ## States
 
-`idle → running (download|upload|latency) → result | error | rate-limited`
+`idle → running (download) → result | error | rate-limited`
+
+Phase 2 may add `running (latency)`. Do not add `running (upload)` on Free.
 
 A new Start replaces the previous result. Do not silently average.
+
+After a result, keep the 25 MiB / one-edge / not-certified caveat visible.
 
 ## Mobile and keyboard
 

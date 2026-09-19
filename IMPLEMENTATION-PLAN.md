@@ -42,7 +42,8 @@ category; their code, brand, and UI are not sources.
 - Phase 0 picked **Cloudflare Worker** (option 1). Caps, Mbps math, HTTP RTT,
   rate limits, and cost are in [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md).
 - Options 2 (VPS) and 3 (download-only CDN) are rejected for MVP.
-- Worker `speed-measure` exists (Hello World). Do not move
+- Worker `speed-measure` exists. Phase 1 script is in `worker/`; the live
+  URL is Hello World until deploy. Stay on Workers Free. Do not move
   `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` is
   postponed (`docs/CLOUDFLARE-SETUP.md`).
 - Never log full client IPs next to results in committed artifacts.
@@ -51,9 +52,10 @@ category; their code, brand, and UI are not sources.
 
 ### Phase 0
 
-Done on paper: [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md).
-Numbers are locked. Worker Hello World is live; implement those numbers, do
-not reopen the host pick.
+Done: [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md). Host is
+a Cloudflare Worker. **Free revision (2026-09-19):** 25 MiB static download.
+Do not reopen the host pick. Do not add Paid unless upload or a 50 MiB
+generated stream is approved.
 
 ### Phase 0.5 — shared chrome
 
@@ -71,8 +73,9 @@ Paid for this phase. Publish the UI before calling production Start live.
 
 ### Phase 2
 
-Upload + latency/jitter. Rate-limit bindings in wrangler. Still no `/tools`
-row until Start is real.
+After production Start is live: `/ping` + latency/jitter in the UI, still on
+Workers Free. **Do not implement `/up` on Free.** Upload needs Paid or a
+later shrink. Still no `/tools` row until Start is real.
 
 ## 7. Definition of done
 
