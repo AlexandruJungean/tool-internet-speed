@@ -5,9 +5,9 @@ export function utcDayKey(nowMs = Date.now()): string {
   return new Date(nowMs).toISOString().slice(0, 10);
 }
 
-/** One KV key per consumed test. Counting keys + rollback is fail-closed on a race. */
-export function dailySlotPrefix(ipHash: string, nowMs = Date.now()): string {
-  return `rl:v2:${utcDayKey(nowMs)}:${ipHash}:`;
+/** One KV key per IP per UTC day. GET + PUT only — no list (Free: 1,000 lists/day). */
+export function dailyCountKey(ipHash: string, nowMs = Date.now()): string {
+  return `rl:${utcDayKey(nowMs)}:${ipHash}`;
 }
 
 export function secondsUntilUtcMidnight(nowMs = Date.now()): number {
@@ -16,17 +16,14 @@ export function secondsUntilUtcMidnight(nowMs = Date.now()): number {
   return Math.max(1, Math.ceil((next - nowMs) / 1000));
 }
 
-async function listPrefix(kv: Env["RL"], prefix: string): Promise<string[]> {
-  const names: string[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await kv.list({ prefix, cursor, limit: 128 });
-    for (const key of page.keys) {
-      names.push(key.name);
-    }
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
-  return names;
+function parseStoredCount(raw: string | null): number | null {
+  if (raw === null || raw === "") {
+    return 0;
+  }
+  if (!/^(0|[1-9]\d{0,6})$/.test(raw)) {
+    return null;
+  }
+  return Number(raw);
 }
 
 export async function consumeDailyTest(
@@ -35,47 +32,29 @@ export async function consumeDailyTest(
   nowMs = Date.now(),
 ): Promise<{ ok: true; remaining: number } | { ok: false; status: 429 | 503; retryAfter?: number }> {
   const limit = parseDailyTestsPerIp(env.DAILY_TESTS_PER_IP);
-  const prefix = dailySlotPrefix(ipHash, nowMs);
+  const key = dailyCountKey(ipHash, nowMs);
 
-  let existing: string[];
+  let current: number | null;
   try {
-    existing = await listPrefix(env.RL, prefix);
+    current = parseStoredCount(await env.RL.get(key));
   } catch {
     return { ok: false, status: 503 };
   }
-  if (existing.length >= limit) {
+  if (current === null) {
+    return { ok: false, status: 503 };
+  }
+  if (current >= limit) {
     return { ok: false, status: 429, retryAfter: secondsUntilUtcMidnight(nowMs) };
   }
 
-  const slotKey = `${prefix}${crypto.randomUUID()}`;
+  const next = current + 1;
   try {
-    await env.RL.put(slotKey, "1", { expirationTtl: KV_COUNT_TTL_SECONDS });
+    await env.RL.put(key, String(next), { expirationTtl: KV_COUNT_TTL_SECONDS });
   } catch {
     return { ok: false, status: 503 };
   }
 
-  let after: string[];
-  try {
-    after = await listPrefix(env.RL, prefix);
-  } catch {
-    try {
-      await env.RL.delete(slotKey);
-    } catch {
-      // Fail closed: the reserved slot stays consumed.
-    }
-    return { ok: false, status: 503 };
-  }
-
-  if (after.length > limit) {
-    try {
-      await env.RL.delete(slotKey);
-    } catch {
-      // Fail closed: prefer an extra consumed slot over an extra token.
-    }
-    return { ok: false, status: 429, retryAfter: secondsUntilUtcMidnight(nowMs) };
-  }
-
-  return { ok: true, remaining: limit - after.length };
+  return { ok: true, remaining: limit - next };
 }
 
 export async function allowBurst(limiter: Env["SESSION_RL"], ipHash: string): Promise<boolean> {

@@ -5,7 +5,7 @@ const measure = "https://speed-measure.alexandrujungean.workers.dev";
 function sessionBody(colo: string) {
   return {
     token: `token-${colo}`,
-    expiresAt: Math.floor(Date.now() / 1000) + 45,
+    expiresAt: Math.floor(Date.now() / 1000) + 90,
     colo,
     regionLabel: `Cloudflare edge ${colo}`,
     limits: {

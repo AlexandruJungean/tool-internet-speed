@@ -27,6 +27,7 @@ async function handleSession(request: WorkerRequest, env: Env): Promise<Response
     return unavailableResponse();
   }
 
+  // Daily slot is burned here even if /down, /up, or /ping later fails.
   const consumed = await consumeDailyTest(env, identity.ipHash);
   if (!consumed.ok) {
     if (consumed.status === 429) {

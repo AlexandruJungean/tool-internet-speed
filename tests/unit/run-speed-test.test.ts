@@ -5,7 +5,7 @@ import { runSpeedTest } from "@/lib/run-speed-test";
 function sessionJson() {
   return {
     token: "test-token",
-    expiresAt: Math.floor(Date.now() / 1000) + 45,
+    expiresAt: Math.floor(Date.now() / 1000) + 90,
     colo: "IAD",
     regionLabel: "Cloudflare edge IAD",
     limits: {

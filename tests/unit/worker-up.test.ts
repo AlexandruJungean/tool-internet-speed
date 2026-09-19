@@ -77,9 +77,9 @@ describe("Worker /up", () => {
   });
 
   it("rate-limits /up bursts after a valid session", async () => {
-    const env = testEnv({ upLimit: 6 });
+    const env = testEnv({ upLimit: 10 });
     const auth = await token(env);
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
       const response = await handleRequest(
         workerRequest("https://speed-measure.example/up", {
           method: "POST",

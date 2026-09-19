@@ -2,7 +2,7 @@
 
 **Status:** Free-only revision (2026-09-19). 25 MiB static download + 1 MiB upload posts. No Workers Paid.  
 **Host:** Cloudflare Worker, **Workers Free**  
-**Updated:** 2026-09-19 (TTL 90 s, TAO, incompressible payloads, Netlify CORS, KV slots)  
+**Updated:** 2026-09-19 (TTL 90 s, TAO, incompressible payloads, Netlify CORS, KV GET+PUT)  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04
 
 This is the source of truth for payload sizes, duration caps, Mbps math,
@@ -83,8 +83,12 @@ Response `200`:
 ```
 
 Token: `base64url(exp,nonce,colo,ipHash)` + HMAC-SHA256 with a Worker secret.
-TTL **45 seconds**. Bind to the hashed client IP. `/down`, `/up`, and `/ping`
+TTL **90 seconds**. Bind to the hashed client IP. `/down`, `/up`, and `/ping`
 without a valid `Authorization: Bearer` token return `401`.
+
+A successful `/session` consumes one daily test immediately. Later `/down`,
+`/up`, or `/ping` failures do not refund the slot. Burst limits leave slack
+for one complete Start plus a retry in the same minute.
 
 Do not store throughput next to the token, the IP, or the hash.
 
@@ -260,11 +264,11 @@ store Mbps/ms next to `ipHash`.
 
 | Layer | Mechanism | Rule |
 |---|---|---|
-| Daily tests | Workers KV | One key per test: `rl:v2:{YYYY-MM-DD}:{ipHash}:{slot}`. Max **5** successful `/session` per UTC day. List + rollback if the count exceeds the cap (fail closed on a race). `expirationTtl` 172800. |
+| Daily tests | Workers KV | One key per IP per UTC day: `rl:{YYYY-MM-DD}:{ipHash}`. GET the integer, increment, PUT. Max **5** successful `/session` per UTC day (Worker var may be higher). No `list`. A race may overshoot by 1 (last write wins). `expirationTtl` 172800. |
 | Burst sessions | Rate Limiting binding | **2** `limit()` per **60 s** per `ipHash` on `/session`. |
-| Download burst | Rate Limiting binding | **4** `/down` per **60 s** per `ipHash`. |
-| Upload burst | Rate Limiting binding | **6** `/up` per **60 s** per `ipHash`. |
-| Ping burst | Rate Limiting binding | **20** `/ping` per **60 s** per `ipHash`. |
+| Download burst | Rate Limiting binding | **6** `/down` per **60 s** per `ipHash` (2 Starts: warmup + measure). |
+| Upload burst | Rate Limiting binding | **10** `/up` per **60 s** per `ipHash` (1 Start is 6; slack for a retry). |
+| Ping burst | Rate Limiting binding | **30** `/ping` per **60 s** per `ipHash` (2 Starts are 14). |
 | Bytes / time | constants in §3 | Enforced even when rate limit allows the request. |
 
 The Rate Limiting binding is **per Cloudflare location**, windows **10 or
@@ -274,11 +278,11 @@ KV is the daily source of truth.
 On `/session`:
 
 1. If burst `limit()` fails → `429` + `Retry-After: 60`.
-2. If KV list/put/delete throws → `503`. **Fail closed.** Do not issue a token.
-3. If the slot count is already at the cap → `429` + `Retry-After` until next UTC midnight.
-4. Else write a new slot key, list again, and delete + `429` if two writes raced over the cap.
+2. If KV get/put throws or the stored value is not an integer → `503`. **Fail closed.** Do not issue a token.
+3. If the counter is already at the cap → `429` + `Retry-After` until next UTC midnight.
+4. Else PUT `n+1` on `rl:{day}:{ipHash}` and issue a token. This burns the daily test even if a later phase fails.
 
-Do not increment the daily count for warmup-only traffic or for `/health`.
+Do not increment the daily count for `/down`, `/up`, `/ping`, warmup-only traffic, or `/health`.
 
 ### Client errors
 
@@ -301,7 +305,9 @@ Sources:
 
 **This revision stays on Workers Free ($0).** Free includes 100,000 Worker
 requests / day and 10 ms CPU per invocation. Static-asset bytes are not
-Worker CPU. KV Free is enough for a hashed daily counter.
+Worker CPU. KV Free is 100,000 reads / day and **1,000 writes / day**.
+One Start is 1 write (no list). That write quota is the first global wall
+(~1,000 tests / day), not the 100,000 Worker requests.
 
 Do **not** upgrade to Workers Paid ($5 / month per account). Paid is not
 required for the 25 MiB static `/down` or for 1 MiB `/up` discards.
@@ -319,9 +325,9 @@ One Free Start is about **16** Worker invocations (1 session, 2 downloads,
 | Volume | Tests / month | Requests (×16) | KV writes (×1 `/session`) | Estimated bill |
 |---|---|---|---|---|
 | Solo / household | 150 | 2.4k | 150 | **$0** |
-| Light public (100 IPs × 5/day) | 15k | 240k | 15k | **$0** (under 100k requests/day) |
-| Busy public (1k IPs × 5/day) | 150k | 2.4M | 150k | **$0** until the daily 100k request cap |
-| Uncapped abuse | unbounded | can hit 100k requests/day | can fill KV | fail closed; no Paid bill |
+| Light public (100 IPs × 5/day) | 15k | 240k | 15k | **$0** (under 1,000 KV writes/day) |
+| Busy public (1k IPs × 5/day) | 150k | 2.4M | 150k | **$0** until the daily 1,000 KV-write cap, then 503 |
+| Uncapped abuse | unbounded | can hit 100k requests/day | hits 1,000 writes/day | fail closed; no Paid bill |
 
 Worst-case payload per allowed UI test: **25 MiB down + 5 MiB up**. At the
 daily cap that is **150 MiB / IP / day** through `/down` and `/up`. Direct

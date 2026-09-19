@@ -15,13 +15,9 @@ describe("security headers", () => {
   it("keeps netlify.toml as the only published header file", () => {
     const toml = readFileSync("netlify.toml", "utf8");
     for (const [name, value] of Object.entries(SECURITY_HEADER_VALUES)) {
-      if (name === "Content-Security-Policy") {
-        expect(toml).toMatch(/connect-src 'self' \S+/);
-        continue;
-      }
-      expect(toml).toContain(value);
+      expect(toml).toContain(name === "Content-Security-Policy" ? `Content-Security-Policy = "${value}"` : value);
     }
-    expect(toml).toContain(`connect-src 'self' ${MEASUREMENT_CONNECT_SRC}`);
+    expect(toml).toContain(`connect-src 'self' ${MEASUREMENT_CONNECT_SRC}; object-src 'none'`);
     expect(toml).toContain(HTML_CACHE_CONTROL);
     expect(toml).toContain(IMMUTABLE_CACHE_CONTROL);
     expect(existsSync("public/_headers")).toBe(false);

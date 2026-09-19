@@ -11,7 +11,7 @@ upgrade to Workers Paid.
 | KV | `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) bound as `RL` |
 | Secrets | `RATE_LIMIT_SALT`, `SESSION_HMAC_KEY` (dashboard only) |
 | Vars | `DAILY_TESTS_PER_IP` in `worker/wrangler.jsonc` (not Netlify) |
-| Rate limits | in `worker/wrangler.jsonc`: `SESSION_RL`, `DOWN_RL`, `UP_RL` (6 / 60 s), `PING_RL` |
+| Rate limits | in `worker/wrangler.jsonc`: `SESSION_RL` (2 / 60 s), `DOWN_RL` (6), `UP_RL` (10), `PING_RL` (30) |
 
 Live routes vs this repo: [CURRENT-STATE.md](CURRENT-STATE.md).
 

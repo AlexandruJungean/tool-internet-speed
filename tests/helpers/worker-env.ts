@@ -4,8 +4,6 @@ export class MemoryKv {
   store = new Map<string, string>();
   throwOnGet = false;
   throwOnPut = false;
-  throwOnList = false;
-  throwOnDelete = false;
 
   async get(key: string): Promise<string | null> {
     if (this.throwOnGet) {
@@ -19,24 +17,6 @@ export class MemoryKv {
       throw new Error("kv put failed");
     }
     this.store.set(key, value);
-  }
-
-  async delete(key: string): Promise<void> {
-    if (this.throwOnDelete) {
-      throw new Error("kv delete failed");
-    }
-    this.store.delete(key);
-  }
-
-  async list(options: { prefix: string; cursor?: string; limit?: number }): Promise<{
-    keys: { name: string }[];
-    list_complete: boolean;
-  }> {
-    if (this.throwOnList) {
-      throw new Error("kv list failed");
-    }
-    const names = [...this.store.keys()].filter((name) => name.startsWith(options.prefix)).sort();
-    return { keys: names.map((name) => ({ name })), list_complete: true };
   }
 }
 

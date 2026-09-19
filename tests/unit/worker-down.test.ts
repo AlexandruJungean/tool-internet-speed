@@ -70,9 +70,9 @@ describe("Worker /down", () => {
   });
 
   it("rate-limits /down bursts after a valid session", async () => {
-    const env = testEnv({ downLimit: 4 });
+    const env = testEnv({ downLimit: 6 });
     const auth = await token(env);
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       const response = await handleRequest(
         workerRequest("https://speed-measure.example/down?bytes=8", {
           method: "GET",

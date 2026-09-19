@@ -32,7 +32,7 @@
       "name": "DOWN_RL",
       "namespace_id": "580102",
       "simple": {
-        "limit": 4,
+        "limit": 6,
         "period": 60
       }
     },
@@ -40,7 +40,7 @@
       "name": "UP_RL",
       "namespace_id": "580104",
       "simple": {
-        "limit": 6,
+        "limit": 10,
         "period": 60
       }
     },
@@ -48,7 +48,7 @@
       "name": "PING_RL",
       "namespace_id": "580103",
       "simple": {
-        "limit": 20,
+        "limit": 30,
         "period": 60
       }
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseDailyTestsPerIp } from "../../worker/src/constants";
 import { handleRequest } from "../../worker/src/index";
-import { consumeDailyTest } from "../../worker/src/rate-limit";
+import { consumeDailyTest, dailyCountKey } from "../../worker/src/rate-limit";
 import { MemoryKv, testEnv, workerRequest } from "../helpers/worker-env";
 
 const origin = "https://speed.alexjungean.com";
@@ -18,6 +18,12 @@ async function openSession(env: ReturnType<typeof testEnv>, ip = "203.0.113.10")
   );
 }
 
+describe("dailyCountKey", () => {
+  it("is one rl:{UTC-day}:{ipHash} key", () => {
+    expect(dailyCountKey("abc", Date.UTC(2026, 8, 19))).toBe("rl:2026-09-19:abc");
+  });
+});
+
 describe("parseDailyTestsPerIp", () => {
   it("defaults to 5 and rejects junk", () => {
     expect(parseDailyTestsPerIp(undefined)).toBe(5);
@@ -30,7 +36,7 @@ describe("parseDailyTestsPerIp", () => {
 });
 
 describe("Worker rate limits", () => {
-  it("issues five sessions then 429 daily without incrementing further", async () => {
+  it("issues five sessions then 429 daily on one GET+PUT key", async () => {
     const env = testEnv();
     for (let i = 0; i < 5; i += 1) {
       const response = await openSession(env);
@@ -44,8 +50,11 @@ describe("Worker rate limits", () => {
     expect(blocked.headers.get("Retry-After")).toBeTruthy();
     const body = (await blocked.json()) as { error: string; scope: string };
     expect(body).toEqual({ error: "rate_limited", scope: "daily" });
-    expect([...env.kv.store.values()]).toEqual(["1", "1", "1", "1", "1"]);
-    expect(env.kv.store.size).toBe(5);
+    expect(env.kv.store.size).toBe(1);
+    expect([...env.kv.store.values()]).toEqual(["5"]);
+    const storedKey = [...env.kv.store.keys()][0] ?? "";
+    expect(storedKey.startsWith("rl:")).toBe(true);
+    expect(storedKey.split(":").length).toBe(3);
   });
 
   it("honors DAILY_TESTS_PER_IP from the Worker env", async () => {
@@ -54,13 +63,13 @@ describe("Worker rate limits", () => {
       const response = await openSession(env);
       expect(response.status).toBe(200);
     }
-    expect(env.kv.store.size).toBe(6);
-    expect([...env.kv.store.values()].every((value) => value === "1")).toBe(true);
+    expect(env.kv.store.size).toBe(1);
+    expect([...env.kv.store.values()]).toEqual(["6"]);
   });
 
-  it("returns 503 and no token when KV list fails", async () => {
+  it("returns 503 and no token when KV get fails", async () => {
     const kv = new MemoryKv();
-    kv.throwOnList = true;
+    kv.throwOnGet = true;
     const env = testEnv({ kv });
     const response = await openSession(env);
     expect(response.status).toBe(503);
@@ -77,6 +86,13 @@ describe("Worker rate limits", () => {
     expect(kv.store.size).toBe(0);
   });
 
+  it("returns 503 when the stored counter is corrupt", async () => {
+    const env = testEnv();
+    const now = Date.UTC(2026, 8, 19);
+    await env.RL.put(dailyCountKey("same-hash", now), "nope");
+    expect(await consumeDailyTest(env, "same-hash", now)).toEqual({ ok: false, status: 503 });
+  });
+
   it("returns burst 429 on /session without consuming the daily count", async () => {
     const env = testEnv({ sessionLimit: 2 });
     expect((await openSession(env)).status).toBe(200);
@@ -85,7 +101,8 @@ describe("Worker rate limits", () => {
     expect(blocked.status).toBe(429);
     expect(await blocked.json()).toEqual({ error: "rate_limited", scope: "burst" });
     expect(blocked.headers.get("Retry-After")).toBe("60");
-    expect(env.kv.store.size).toBe(2);
+    expect(env.kv.store.size).toBe(1);
+    expect([...env.kv.store.values()]).toEqual(["2"]);
   });
 
   it("does not increment KV on /health or OPTIONS", async () => {
@@ -103,16 +120,16 @@ describe("Worker rate limits", () => {
     expect(env.kv.store.size).toBe(0);
   });
 
-  it("does not issue two tokens when two consumes race the last daily slot", async () => {
-    const env = testEnv({ dailyTestsPerIp: "2" });
+  it("accepts a last-write-wins race on the daily counter (no list/rollback)", async () => {
+    const env = testEnv({ dailyTestsPerIp: "1" });
     const now = Date.UTC(2026, 8, 19);
-    expect((await consumeDailyTest(env, "same-hash", now)).ok).toBe(true);
     const [first, second] = await Promise.all([
       consumeDailyTest(env, "same-hash", now),
       consumeDailyTest(env, "same-hash", now),
     ]);
     const wins = [first, second].filter((result) => result.ok).length;
-    expect(wins).toBeLessThanOrEqual(1);
-    expect(env.kv.store.size).toBeLessThanOrEqual(2);
+    expect(wins).toBeGreaterThanOrEqual(1);
+    expect(env.kv.store.size).toBe(1);
+    expect([...env.kv.store.values()]).toEqual(["1"]);
   });
 });

@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/sync-netlify-headers.mjs && next build",
+    "headers:sync": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/sync-netlify-headers.mjs",
+    "build": "npm run headers:sync && next build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
     "test": "vitest run",

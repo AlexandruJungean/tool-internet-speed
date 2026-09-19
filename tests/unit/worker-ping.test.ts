@@ -57,9 +57,9 @@ describe("Worker /ping", () => {
   });
 
   it("rate-limits /ping bursts after a valid session", async () => {
-    const env = testEnv({ pingLimit: 20 });
+    const env = testEnv({ pingLimit: 30 });
     const auth = await token(env);
-    for (let i = 0; i < 20; i += 1) {
+    for (let i = 0; i < 30; i += 1) {
       const response = await handleRequest(
         workerRequest("https://speed-measure.example/ping", {
           method: "GET",
