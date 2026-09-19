@@ -35,7 +35,7 @@ Do not recopy suite chrome. Do not delete legal pages.
 
 | Surface | In this repo | Live now |
 |---|---|---|
-| Start UI | download · upload · ping + one OG PNG at `/opengraph-image` | same card (`6aae86eb`); live still also has `/twitter-image` until next UI publish |
+| Start UI | download · upload · ping + one OG PNG at `/opengraph-image`; 3 MiB + discarded 25 MiB warmup; upload 8 s / 48 MiB | live `6aae86eb`: 256 KiB warmup, one 25 MiB, 5 MiB upload; still has `/twitter-image` until next UI publish |
 | Ping samples | 5 (1 warmup + 4 scored) | live UI still 7 until next publish |
 | Worker `/down` `/up` `/ping` `/session` `/health` | yes | yes (`e62eb48c`) |
 | Daily KV | one key `rl:{day}:{ipHash}`, GET+PUT | same |
@@ -65,13 +65,13 @@ Do not recopy suite chrome. Do not delete legal pages.
 ## Free-only lock
 
 - Host: Cloudflare Worker on **Free**
-- Download: **25 MiB** static asset / 8 s, one stream
-- Upload: **1 MiB** per POST, **5 MiB** cap, sequential, stream-discard (10 ms CPU)
+- Download: **3 MiB** warmup + one discarded **25 MiB** lap + scored **25 MiB** / 8 s, one stream
+- Upload: **1 MiB** per POST, **48 MiB** or **8 s**, sequential, stream-discard (10 ms CPU)
 - Latency: HTTP RTT, 5 samples, first discarded, median of the remaining 4
 - Rate limit: hashed-IP tests per UTC day, one KV key GET+PUT, fail closed.
   Default 5; live Worker var `DAILY_TESTS_PER_IP=50`. Burst: `SESSION_RL` 2 / 60 s
 - Cost: **$0**. Free = 100k Worker requests/day + 10 ms CPU + 1,000 KV writes/day.
-  One Start ≈ 14 Worker requests
+  One Start ≈ 11 + scored `/up` posts (≤58)
 
 Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
@@ -81,16 +81,18 @@ Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 |---|---|
 | `npm run lint` | pass |
 | `npm run typecheck` | pass |
-| `npm test` | 16 files, 65 tests pass |
+| `npm test` | 16 files, 68 tests pass |
 | `npm run test:e2e` | 12 passed (prior; ping count is mocked) |
 | `npm run headers:sync` | pass |
 | `npm run worker:smoke` | pass (`/health` 204, `/up` 401) |
 
 ## Leftovers (operator)
 
-1. Next UI publish picks up the CSP `object-src` semicolon, remaining-after-session
-   copy, upload caveat (Mbps sums POST durations), `PING_SAMPLES` 5, and the
-   single `/opengraph-image` card. Live UI is still `6aae86eb`.
+1. Next UI publish + Worker deploy together: 3 MiB + discarded 25 MiB download
+   warmup, upload until 8 s / 48 MiB, CSP `object-src` semicolon,
+   remaining-after-session copy, `PING_SAMPLES` 5, single `/opengraph-image`.
+   Live UI is still `6aae86eb` (old 5 MiB / 256 KiB warmup). Live Worker still
+   advertises `uploadMaxBytes` 5 MiB until redeploy.
 2. Confirm the **Open** row on https://alexjungean.com/tools after that site’s
    deploy of merge `73f8134c`.
 3. After further Worker deploys: `npm run worker:smoke`.

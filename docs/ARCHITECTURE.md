@@ -6,8 +6,8 @@
 Browser `https://speed.alexjungean.com/`
   -> Start
   -> POST /session (Worker + KV)
-  -> GET /down (session check, then 25 MiB static asset)
-  -> POST /up (session check, stream-discard 1 MiB posts, 5 MiB cap)
+  -> GET /down (3 MiB warmup, discarded 25 MiB lap, scored 25 MiB)
+  -> POST /up (session check, stream-discard 1 MiB posts, 48 MiB or 8 s)
   -> GET /ping × 5 (HTTP RTT; first sample discarded)
   -> render download Mbps + upload Mbps + latency ms
 ```
@@ -37,7 +37,8 @@ Dashboard clicks: [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
 ## Rate limits and cost
 
 A public speed test is an egress amplifier. Free revision: 25 MiB static
-download / 8 s, 1 MiB upload posts (5 MiB cap), hashed-IP daily cap (default
+download / 8 s (plus 3 MiB + one discarded 25 MiB warmup), 1 MiB upload
+posts (48 MiB or 8 s), hashed-IP daily cap (default
 5; Worker var `DAILY_TESTS_PER_IP`), fail closed. No Workers Paid.
 See [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 

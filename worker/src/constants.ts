@@ -1,5 +1,6 @@
 /** Worker-only settings plus shared Free caps. Do not change caps without a contract revision. */
 export {
+  DOWNLOAD_JS_COPY_MAX_BYTES,
   DOWNLOAD_MAX_BYTES,
   PHASE_MAX_MS,
   SESSION_TTL_MS,

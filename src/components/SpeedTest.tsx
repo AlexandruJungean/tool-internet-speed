@@ -31,7 +31,7 @@ const idleState: UiState = {
 
 function caveatText(result: SpeedTestResult | null): string {
   const example = result?.colo ? result.colo : "IAD";
-  return `Measured to the nearest Cloudflare edge (for example ${example}). 25 MiB download, sequential 1 MiB HTTP upload posts (5 MiB cap). Upload Mbps sums those posts, not the gaps between them. Fast links finish quickly and the numbers are noisier. Not a multi-server ISP lab and not a certified result.`;
+  return `Measured to the nearest Cloudflare edge (for example ${example}). Scored 25 MiB download after a 3 MiB warmup and one discarded 25 MiB lap. Sequential 1 MiB HTTP upload posts until 8 s or 48 MiB. Upload Mbps sums those posts, not the gaps between them. Not a multi-server ISP lab and not a certified result.`;
 }
 
 function remainingCopy(count: number): string {

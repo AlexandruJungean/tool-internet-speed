@@ -83,7 +83,8 @@ export default function PrivacyPage() {
             {LEGAL.hostName}. Throughput is not implemented inside a Netlify Function. Start opens a
             short-lived session and measures download throughput against a {LEGAL.measureHostName}{" "}
             Worker at {LEGAL.measureUrl}. The public download payload is 25 MiB (Workers Free
-            static asset). Upload uses sequential 1 MiB POSTs (5 MiB cap) so discard stays
+            static asset), after a 3 MiB warmup and one discarded 25 MiB lap. Upload uses
+            sequential 1 MiB POSTs (48 MiB or 8 s) so discard stays
             inside the Free 10 ms CPU budget. Mbps and HTTP round-trip latency are computed in
             this browser from those transfers.
           </p>
@@ -358,7 +359,8 @@ export default function PrivacyPage() {
             Interfața este un site static pe {LEGAL.hostName}. Testul de debit nu rulează într-o
             Funcție Netlify. Start deschide o sesiune scurtă și măsoară descărcarea către un Worker{" "}
             {LEGAL.measureHostName} la {LEGAL.measureUrl}. Payload-ul public de descărcare este
-            25 MiB. Încărcarea folosește POST-uri de 1 MiB (plafon 5 MiB) ca să rămână pe
+            25 MiB, după un warmup de 3 MiB și o tură de 25 MiB fără scor. Încărcarea
+            folosește POST-uri de 1 MiB (plafon 48 MiB sau 8 s) ca să rămână pe
             Workers Free. Mbps și latența HTTP se calculează în acest browser.
           </p>
         </LegalArticle>

@@ -16,7 +16,7 @@
 - Do not log raw IPs in committed artifacts, analytics, or next to results
 - No third-party scripts that receive test samples without approval
 - Numbers and limits: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md)
-  (Free-only revision: 25 MiB static download, 1 MiB `/up`)
+  (Free-only revision: 25 MiB static download, 1 MiB `/up`, 48 MiB or 8 s)
 
 ## Claims
 

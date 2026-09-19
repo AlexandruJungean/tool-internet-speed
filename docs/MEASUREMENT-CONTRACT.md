@@ -2,7 +2,7 @@
 
 **Status:** Free-only revision (2026-09-19). 25 MiB static download + 1 MiB upload posts. No Workers Paid.  
 **Host:** Cloudflare Worker, **Workers Free**  
-**Updated:** 2026-09-19 (SESSION_RL only, `PING_SAMPLES` 5)  
+**Updated:** 2026-09-19 (3 MiB + discarded 25 MiB download warmup, upload until 8 s / 48 MiB)  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04
 
 This is the source of truth for payload sizes, duration caps, Mbps math,
@@ -39,8 +39,9 @@ The Worker is one host. Anycast serves the nearest Cloudflare colo. Label
 results with `request.cf.colo` when present, otherwise “this Cloudflare
 edge”. Example UI caveat:
 
-> Measured to the nearest Cloudflare edge (for example IAD). 25 MiB
-> download, sequential 1 MiB HTTP upload posts. Upload Mbps sums those
+> Measured to the nearest Cloudflare edge (for example IAD). Scored 25 MiB
+> download after a 3 MiB warmup and one discarded 25 MiB lap. Sequential
+> 1 MiB HTTP upload posts until 8 s or 48 MiB. Upload Mbps sums those
 > posts, not the gaps between them. Not a multi-server ISP lab and not a
 > certified result.
 
@@ -75,7 +76,7 @@ Response `200`:
   "regionLabel": "Cloudflare edge IAD",
   "limits": {
     "downloadMaxBytes": 26214400,
-    "uploadMaxBytes": 5242880,
+    "uploadMaxBytes": 50331648,
     "uploadRequestMaxBytes": 1048576,
     "phaseMaxMs": 8000,
     "testsRemainingToday": 4
@@ -107,8 +108,9 @@ Do not store throughput next to the token, the IP, or the hash.
   Static-asset requests do not spend the 10 ms Free CPU budget. The Worker
   only verifies the session, then `ASSETS.fetch()` (Range when `N` is below
   the file size). If the asset returns `206`, pass the body through. JS
-  `limitBytes` is only a fallback for warmup-sized `N` when Range is ignored.
-  A large `N` without `206` is `503` — do not copy tens of mebibytes.
+  `limitBytes` is only a fallback for `N ≤ DOWNLOAD_JS_COPY_MAX_BYTES`
+  (256 KiB) when Range is ignored. A larger `N` without `206` is `503` —
+  do not copy the 3 MiB warmup or tens of mebibytes in JS.
 - Stop at `N`. The client aborts at the time cap.
 - Direct `GET /payload.bin` is `404`.
 
@@ -116,7 +118,8 @@ Do not store throughput next to the token, the IP, or the hash.
 
 - **On Workers Free.** Discarding 8–25 MiB in one request can exceed 10 ms
   CPU. The Free shrink is **1 MiB per POST**. Sequential POSTs until
-  `UPLOAD_MAX_BYTES` or the phase time cap. Do not add Workers Paid for this.
+  `UPLOAD_MAX_BYTES` (48 MiB) or the 8 s phase time cap. Do not add Workers
+  Paid for this.
 - Stream `request.body` and discard it. Never `arrayBuffer()` / `text()`.
 - Client fills each POST with `crypto.getRandomValues` (not zeros) so a
   compressing hop cannot inflate Mbps.
@@ -150,10 +153,12 @@ origin, never `*`. No cookies.
 |---|---|---|
 | `PHASE_MAX_MS` | `8_000` | Client abort for download and for upload. |
 | `DOWNLOAD_MAX_BYTES` | `25 * 1024 * 1024` (25 MiB) | Static-asset clamp on `/down`. Free-plan file-size max. |
-| `UPLOAD_MAX_BYTES` | `5 * 1024 * 1024` (5 MiB) | Client cap across sequential `/up` POSTs (1 warmup + up to 5 scored 1 MiB posts). |
+| `UPLOAD_MAX_BYTES` | `48 * 1024 * 1024` (48 MiB) | Client cap across sequential `/up` POSTs (1 discarded 1 MiB warmup + up to 48 scored). 8 s usually wins first on home uploads. |
 | `UPLOAD_REQUEST_MAX_BYTES` | `1 * 1024 * 1024` (1 MiB) | Server clamp on one `/up`. Keeps discard inside 10 ms CPU. |
-| `WARMUP_DOWNLOAD_BYTES` | `256 * 1024` | Discarded. Not scored. |
-| `WARMUP_UPLOAD_BYTES` | `64 * 1024` | Discarded. Not scored. |
+| `WARMUP_DOWNLOAD_BYTES` | `3 * 1024 * 1024` (3 MiB) | Discarded BDP-scale warmup. Not scored. |
+| `DOWNLOAD_WARMUP_LAPS` | `1` | Extra discarded full-size `/down` before the scored 25 MiB. |
+| `DOWNLOAD_JS_COPY_MAX_BYTES` | `256 * 1024` | Worker JS-copy fallback only. Do not raise with the 3 MiB warmup. |
+| `WARMUP_UPLOAD_BYTES` | `1 * 1024 * 1024` (1 MiB) | Discarded. Not scored. |
 | `PING_SAMPLES` | `5` | First sample discarded (warmup). Median of the remaining 4. |
 | `SESSION_TTL_MS` | `90_000` | Covers 4 × `CLIENT_PHASE_TIMEOUT_MS` (80 s) plus 10 s slack. |
 | `CLIENT_PHASE_TIMEOUT_MS` | `20_000` | Error if a phase has not finished. |
@@ -163,19 +168,21 @@ origin, never `*`. No cookies.
 A complete **Free** Start uses one session and this order:
 
 1. `POST /session`
-2. Warmup `/down?bytes=262144` (discarded)
-3. Measurement `/down` (abort at `PHASE_MAX_MS` or when `DOWNLOAD_MAX_BYTES` arrive)
-4. Warmup `POST /up` 64 KiB (discarded)
-5. Sequential `POST /up` 1 MiB until `UPLOAD_MAX_BYTES` or `PHASE_MAX_MS`. An in-flight POST is aborted at the phase cap and is not scored.
-6. `GET /ping` × 5 (first discarded)
+2. Warmup `/down?bytes=3145728` (3 MiB, discarded; abort at `PHASE_MAX_MS`)
+3. Discarded warmup lap `/down` 25 MiB (abort at `PHASE_MAX_MS`)
+4. Measurement `/down` 25 MiB (abort at `PHASE_MAX_MS` or when `DOWNLOAD_MAX_BYTES` arrive)
+5. Warmup `POST /up` 1 MiB (discarded)
+6. Sequential `POST /up` 1 MiB until `UPLOAD_MAX_BYTES` or `PHASE_MAX_MS`. An in-flight POST is aborted at the phase cap and is not scored.
+7. `GET /ping` × 5 (first discarded)
 
 A second Start opens a new session and **replaces** the previous numbers. Do
 not average runs.
 
-Single-stream TCP will under-read some multi-gigabit paths. **25 MiB**
-download and **1 MiB** upload posts finish quickly on fast links, so the
-numbers are noisier than a long Paid stream. That is an accepted Free-plan
-limit. Say so in the UI.
+Single-stream TCP will under-read some multi-gigabit paths. The 3 MiB
+warmup plus one discarded 25 MiB lap open the congestion window before the
+scored 25 MiB. Upload keeps posting 1 MiB until **8 s** or **48 MiB**.
+Gigabit paths can still finish the scored download in well under 8 s. That
+is an accepted Free-plan limit. Say so in the UI.
 
 Worker static assets allow **25 MiB per file** on Free and Paid. Requests to
 those assets do not count against the 10 ms CPU cap. Free is **100,000
@@ -322,20 +329,21 @@ must 404 `/payload.bin` and require a session on `/down`.
 
 ### Requests per Start
 
-One Free Start is about **14** Worker invocations (1 session, 2 downloads,
-6 uploads worst case, 5 pings). OPTIONS and `/health` extra.
+One Free Start is **11** Worker invocations plus scored `/up` posts (1
+session, 3 downloads, 1 upload warmup, up to 48 scored uploads, 5 pings).
+Worst case **58**. OPTIONS and `/health` extra.
 
-| Volume | Tests / month | Requests (×14) | KV writes (×1 `/session`) | Estimated bill |
+| Volume | Tests / month | Requests (≤58) | KV writes (×1 `/session`) | Estimated bill |
 |---|---|---|---|---|
-| Solo / household | 150 | 2.1k | 150 | **$0** |
-| Light public (100 IPs × 5/day) | 15k | 210k | 15k | **$0** (under 1,000 KV writes/day) |
-| Busy public (1k IPs × 5/day) | 150k | 2.1M | 150k | **$0** until the daily 1,000 KV-write cap, then 503 |
+| Solo / household | 150 | 8.7k | 150 | **$0** |
+| Light public (100 IPs × 5/day) | 15k | 870k | 15k | **$0** (under 1,000 KV writes/day) |
+| Busy public (1k IPs × 5/day) | 150k | 8.7M | 150k | **$0** until 1,000 KV writes/day or 100k requests/day, then 503 / 1027 |
 | Uncapped abuse | unbounded | can hit 100k requests/day | hits 1,000 writes/day | fail closed; no Paid bill |
 
-Worst-case payload per allowed UI test: **25 MiB down + 5 MiB up**. At the
-daily cap that is **150 MiB / IP / day** through `/down` and `/up`. Direct
-fetches of a leaked asset path are the residual abuse case — hence the 404
-on `/payload.bin`.
+Worst-case payload per allowed UI test: **53 MiB down** (3 + 25 + 25) **+
+48 MiB up**. At the default daily cap of 5 that is **265 MiB down + 240 MiB
+up / IP / day**. Direct fetches of a leaked asset path are the residual
+abuse case — hence the 404 on `/payload.bin`.
 
 ### What is already on the account vs later
 

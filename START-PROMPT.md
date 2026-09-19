@@ -16,7 +16,8 @@ legal pages. Inspect the repo before editing. Do not commit unless I ask.
 ## Where things are
 
 The product is **Workers Free**: one Start action scores download (25 MiB
-static), upload (1 MiB POSTs, 5 MiB cap, stream-discard), and HTTP
+static after a 3 MiB warmup and one discarded 25 MiB lap), upload (1 MiB
+POSTs until 8 s or 48 MiB, stream-discard), and HTTP
 latency/jitter. Do **not** add Workers Paid.
 
 Live IDs, leftover operator work, and repo-vs-production are only in

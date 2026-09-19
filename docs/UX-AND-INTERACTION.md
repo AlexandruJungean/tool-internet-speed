@@ -27,7 +27,7 @@ Idle hint: download · upload · ping · one Cloudflare edge
 
 A new Start replaces the previous result. Do not silently average.
 
-After a result, keep the 25 MiB / sequential HTTP upload / one-edge /
+After a result, keep the scored-25 MiB / sequential HTTP upload / one-edge /
 not-certified caveat visible. Show how many tests remain today from
 `limits.testsRemainingToday` as soon as `/session` returns — before
 throughput — and keep it on result and error. When remaining is above zero,

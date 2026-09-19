@@ -1,6 +1,7 @@
 import {
   CLIENT_PHASE_TIMEOUT_MS,
   DOWNLOAD_MAX_BYTES,
+  DOWNLOAD_WARMUP_LAPS,
   PHASE_MAX_MS,
   PING_SAMPLES,
   UPLOAD_MAX_BYTES,
@@ -227,51 +228,50 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
   const downloadBytes = Math.min(session.limits.downloadMaxBytes || DOWNLOAD_MAX_BYTES, DOWNLOAD_MAX_BYTES);
   const auth = { Authorization: `Bearer ${session.token}` };
 
-  hooks.onProgress?.({ phase: "warmup", bytes: 0, mbps: null, testsRemainingToday: remaining });
-  let warmupResponse: Response;
-  try {
-    warmupResponse = await fetchFn(measurementUrl(baseUrl, "/down", { bytes: String(WARMUP_DOWNLOAD_BYTES) }), {
-      headers: auth,
-      signal: hooks.signal,
-      cache: "no-store",
-    });
-  } catch (error) {
-    if (error instanceof MeasurementError || (error instanceof DOMException && error.name === "AbortError")) {
-      throw error;
+  const phaseMaxMs = session.limits.phaseMaxMs || PHASE_MAX_MS;
+
+  async function fetchDown(bytes: number): Promise<Response> {
+    let response: Response;
+    try {
+      response = await fetchFn(measurementUrl(baseUrl, "/down", { bytes: String(bytes) }), {
+        headers: auth,
+        signal: hooks.signal,
+        cache: "no-store",
+      });
+    } catch (error) {
+      if (error instanceof MeasurementError || (error instanceof DOMException && error.name === "AbortError")) {
+        throw error;
+      }
+      throw new MeasurementError("blocked", "The measurement host is blocked. Try again later.");
     }
-    throw new MeasurementError("blocked", "The measurement host is blocked. Try again later.");
+    if (!response.ok) {
+      throw await errorFromResponse(response);
+    }
+    return response;
   }
-  if (!warmupResponse.ok) {
-    throw await errorFromResponse(warmupResponse);
+
+  async function discardDown(bytes: number): Promise<void> {
+    const response = await fetchDown(bytes);
+    await readDownloadStream(response, {
+      now,
+      phaseMaxMs,
+      clientTimeoutMs: CLIENT_PHASE_TIMEOUT_MS,
+      signal: hooks.signal,
+    });
   }
-  await readDownloadStream(warmupResponse, {
-    now,
-    phaseMaxMs: null,
-    clientTimeoutMs: CLIENT_PHASE_TIMEOUT_MS,
-    signal: hooks.signal,
-  });
+
+  hooks.onProgress?.({ phase: "warmup", bytes: 0, mbps: null, testsRemainingToday: remaining });
+  await discardDown(WARMUP_DOWNLOAD_BYTES);
+  for (let lap = 0; lap < DOWNLOAD_WARMUP_LAPS; lap += 1) {
+    await discardDown(downloadBytes);
+  }
 
   hooks.onProgress?.({ phase: "download", bytes: 0, mbps: null });
-  let downResponse: Response;
-  try {
-    downResponse = await fetchFn(measurementUrl(baseUrl, "/down", { bytes: String(downloadBytes) }), {
-      headers: auth,
-      signal: hooks.signal,
-      cache: "no-store",
-    });
-  } catch (error) {
-    if (error instanceof MeasurementError || (error instanceof DOMException && error.name === "AbortError")) {
-      throw error;
-    }
-    throw new MeasurementError("blocked", "The measurement host is blocked. Try again later.");
-  }
-  if (!downResponse.ok) {
-    throw await errorFromResponse(downResponse);
-  }
+  const downResponse = await fetchDown(downloadBytes);
 
   const sample = await readDownloadStream(downResponse, {
     now,
-    phaseMaxMs: session.limits.phaseMaxMs || PHASE_MAX_MS,
+    phaseMaxMs,
     clientTimeoutMs: CLIENT_PHASE_TIMEOUT_MS,
     signal: hooks.signal,
     onChunk(bytes, elapsedSeconds) {
@@ -357,7 +357,7 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
     const uploadStarted = now();
     await postUp(Math.min(WARMUP_UPLOAD_BYTES, requestMax));
 
-    const uploadPhaseMax = session.limits.phaseMaxMs || PHASE_MAX_MS;
+    const uploadPhaseMax = phaseMaxMs;
 
     while (uploadBytes < uploadMax) {
       if (now() - uploadStarted > CLIENT_PHASE_TIMEOUT_MS) {

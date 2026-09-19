@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { DOWNLOAD_WARMUP_LAPS, WARMUP_DOWNLOAD_BYTES } from "@/lib/contract";
 import { MeasurementError } from "@/lib/measurement-error";
 import { runSpeedTest } from "@/lib/run-speed-test";
+
+function isBdpWarmup(url: string): boolean {
+  return url.includes("/down") && url.includes(`bytes=${WARMUP_DOWNLOAD_BYTES}`);
+}
 
 function sessionJson() {
   return {
@@ -30,10 +35,12 @@ function streamOf(bytes: number): ReadableStream<Uint8Array> {
 function timedDownloadNow() {
   let measuring = false;
   let measureTick = 0;
+  let fullDowns = 0;
   return {
     mark(url: string) {
-      if (url.includes("/down") && !url.includes("bytes=262144")) {
-        measuring = true;
+      if (url.includes("/down") && !isBdpWarmup(url)) {
+        fullDowns += 1;
+        measuring = fullDowns > DOWNLOAD_WARMUP_LAPS;
       } else if (url.includes("/up") || url.includes("/ping")) {
         measuring = false;
       }
@@ -68,8 +75,8 @@ describe("runSpeedTest", () => {
       if (url.includes("/ping")) {
         return new Response(null, { status: 204 });
       }
-      if (url.includes("bytes=262144")) {
-        return new Response(streamOf(262144), { status: 200 });
+      if (isBdpWarmup(url)) {
+        return new Response(streamOf(WARMUP_DOWNLOAD_BYTES), { status: 200 });
       }
       return new Response(streamOf(12_500_000), { status: 200 });
     });
@@ -77,11 +84,13 @@ describe("runSpeedTest", () => {
     let measuring = false;
     let measureTick = 0;
     let idle = 10_000;
+    let fullDowns = 0;
     const result = await runSpeedTest("https://speed-measure.example", {
       fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
-        if (url.includes("/down") && !url.includes("bytes=262144")) {
-          measuring = true;
+        if (url.includes("/down") && !isBdpWarmup(url)) {
+          fullDowns += 1;
+          measuring = fullDowns > DOWNLOAD_WARMUP_LAPS;
         } else if (url.includes("/up") || url.includes("/ping")) {
           measuring = false;
         }
@@ -106,7 +115,39 @@ describe("runSpeedTest", () => {
     expect(result.regionLabel).toBe("Cloudflare edge IAD");
     expect(result.latencyMs).toBe(0);
     expect(result.jitterMs).toBe(0);
-    expect(fetchFn).toHaveBeenCalledTimes(10);
+    expect(fetchFn).toHaveBeenCalledTimes(11);
+  });
+
+  it("scores only the second full-size download", async () => {
+    let fullDowns = 0;
+    const fetchFn = mockHost(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(sessionJson()), { status: 200 });
+      }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
+      if (isBdpWarmup(url)) {
+        return new Response(streamOf(WARMUP_DOWNLOAD_BYTES), { status: 200 });
+      }
+      fullDowns += 1;
+      return new Response(streamOf(fullDowns === 1 ? 2_000_000 : 12_500_000), { status: 200 });
+    });
+
+    const clock = timedDownloadNow();
+    const result = await runSpeedTest("https://speed-measure.example", {
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        clock.mark(String(input));
+        return fetchFn(input, init);
+      }) as typeof fetch,
+      now: clock.now,
+      resourceTiming: () => ({ requestStart: 10, responseStart: 10 }),
+    });
+
+    expect(fullDowns).toBe(2);
+    expect(result.bytes).toBe(12_500_000);
+    expect(result.downloadMbps).toBe(100);
   });
 
   it("scores a 1 MiB upload over one second as 8.388608 Mbps", async () => {
@@ -188,6 +229,46 @@ describe("runSpeedTest", () => {
     expect(result.uploadMbps).toBeCloseTo(8.388608);
   });
 
+  it("scores more than five 1 MiB upload posts when the session allows it", async () => {
+    const session = sessionJson();
+    session.limits.uploadMaxBytes = 8 * 1024 * 1024;
+
+    let upCalls = 0;
+    const fetchFn = mockHost(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(session), { status: 200 });
+      }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
+      if (isBdpWarmup(url)) {
+        return new Response(streamOf(WARMUP_DOWNLOAD_BYTES), { status: 200 });
+      }
+      return new Response(streamOf(12_500_000), { status: 200 });
+    });
+
+    const result = await runSpeedTest("https://speed-measure.example", {
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes("/up")) {
+          upCalls += 1;
+        }
+        return fetchFn(input, init);
+      }) as typeof fetch,
+      now: (() => {
+        let t = 0;
+        return () => {
+          t += 10;
+          return t;
+        };
+      })(),
+      resourceTiming: () => ({ requestStart: 0, responseStart: 12 }),
+    });
+
+    expect(upCalls).toBe(9);
+    expect(result.uploadBytes).toBe(8 * 1024 * 1024);
+  });
+
   it("maps a daily 429 to rate-limited-daily", async () => {
     const fetchFn = vi.fn(async () => {
       return new Response(JSON.stringify({ error: "rate_limited", scope: "daily" }), {
@@ -251,8 +332,8 @@ describe("runSpeedTest", () => {
       if (url.includes("/ping")) {
         return new Response(null, { status: 204 });
       }
-      if (url.includes("bytes=262144")) {
-        return new Response(streamOf(262144), { status: 200 });
+      if (isBdpWarmup(url)) {
+        return new Response(streamOf(WARMUP_DOWNLOAD_BYTES), { status: 200 });
       }
       return new Response(
         new ReadableStream({
@@ -322,12 +403,14 @@ describe("runSpeedTest", () => {
     let measuring = false;
     let measureTick = 0;
     let idle = 10_000;
+    let fullDowns = 0;
     await expect(
       runSpeedTest("https://speed-measure.example", {
         fetch: (async (input: RequestInfo | URL) => {
           const url = String(input);
-          if (url.includes("/down") && !url.includes("bytes=262144")) {
-            measuring = true;
+          if (url.includes("/down") && !isBdpWarmup(url)) {
+            fullDowns += 1;
+            measuring = fullDowns > DOWNLOAD_WARMUP_LAPS;
           }
           return fetchFn(input);
         }) as typeof fetch,

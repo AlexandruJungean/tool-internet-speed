@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOWNLOAD_MAX_BYTES, WARMUP_DOWNLOAD_BYTES } from "../../worker/src/constants";
+import { DOWNLOAD_JS_COPY_MAX_BYTES, DOWNLOAD_MAX_BYTES, WARMUP_DOWNLOAD_BYTES } from "../../worker/src/constants";
 import { handleRequest } from "../../worker/src/index";
 import { MemoryAssets, testEnv, workerRequest } from "../helpers/worker-env";
 
@@ -92,7 +92,7 @@ describe("Worker /down", () => {
     const env = testEnv({ assets });
     const auth = await token(env);
     const response = await handleRequest(
-      workerRequest(`https://speed-measure.example/down?bytes=${WARMUP_DOWNLOAD_BYTES}`, {
+      workerRequest(`https://speed-measure.example/down?bytes=${DOWNLOAD_JS_COPY_MAX_BYTES}`, {
         method: "GET",
         origin,
         ip: "203.0.113.8",
@@ -102,6 +102,23 @@ describe("Worker /down", () => {
     );
     expect(response.status).toBe(200);
     expect((await response.arrayBuffer()).byteLength).toBe(64);
+  });
+
+  it("does not JS-copy a 3 MiB warmup when Range is ignored", async () => {
+    const assets = new MemoryAssets();
+    assets.honorRange = false;
+    const env = testEnv({ assets });
+    const auth = await token(env);
+    const response = await handleRequest(
+      workerRequest(`https://speed-measure.example/down?bytes=${WARMUP_DOWNLOAD_BYTES}`, {
+        method: "GET",
+        origin,
+        ip: "203.0.113.8",
+        headers: { Authorization: `Bearer ${auth}` },
+      }),
+      env,
+    );
+    expect(response.status).toBe(503);
   });
 
   it("does not expose the static payload path", async () => {

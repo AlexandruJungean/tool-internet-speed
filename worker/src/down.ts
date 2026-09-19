@@ -1,4 +1,4 @@
-import { DOWNLOAD_MAX_BYTES, WARMUP_DOWNLOAD_BYTES } from "./constants";
+import { DOWNLOAD_JS_COPY_MAX_BYTES, DOWNLOAD_MAX_BYTES } from "./constants";
 import { unavailableResponse } from "./rate-limit";
 import type { Env } from "./types";
 
@@ -84,7 +84,7 @@ export async function downloadFromAsset(env: Env, bytes: number): Promise<Respon
 
   const ranged = asset.status === 206;
   if (bytes < DOWNLOAD_MAX_BYTES && !ranged) {
-    if (bytes > WARMUP_DOWNLOAD_BYTES) {
+    if (bytes > DOWNLOAD_JS_COPY_MAX_BYTES) {
       try {
         await asset.body.cancel();
       } catch {
