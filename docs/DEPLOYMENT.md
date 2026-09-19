@@ -25,8 +25,8 @@ Daily tests / IP is Worker var `DAILY_TESTS_PER_IP` in
 `SPEED_TEST_DAILY_LIMIT_PER_IP` does nothing — the Next.js export never
 reads it. After changing the Worker var, run `npm run worker:deploy`.
 
-`netlify.toml` has Node 22. CI is `.github/workflows/ci.yml` (checks only,
-no deploy).
+`netlify.toml` has Node 22. CI is `.github/workflows/ci.yml` (gitleaks +
+quality/e2e, SHA-pinned, no deploy).
 
 ## Live IDs (2026-09-19)
 

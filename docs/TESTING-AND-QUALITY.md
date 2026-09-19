@@ -20,6 +20,8 @@ Do not run unbounded live speed tests in CI. Use recorded/fixture timings.
 Do not commit `worker/public/payload.bin` (25 MiB, gitignored). Generate it
 with `npm run worker:assets` before wrangler.
 
-CI is `.github/workflows/ci.yml` (`lint`, `typecheck`, `test`, `build`,
-`test:e2e`). No live speed test in CI. Last local run:
+CI is `.github/workflows/ci.yml`: gitleaks, then `lint` / `typecheck` /
+`test` / `build` / `test:e2e`. Actions are SHA-pinned (same pins as
+`tool-file-transfer` / `tool-onetimesecret`). `npm ci --ignore-scripts`.
+No deploy and no live speed test. Last local run:
 [CURRENT-STATE.md](CURRENT-STATE.md).

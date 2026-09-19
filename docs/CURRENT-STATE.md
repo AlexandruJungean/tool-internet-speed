@@ -19,7 +19,7 @@ version until `npm run worker:deploy`. Do not add Workers Paid.
 | Published UI | `6aae86eb3851a70008597ef1` (2026-09-19T12:58:47Z) — download · upload · ping + OG |
 | Env vars in Netlify | optional UI only; `SPEED_TEST_DAILY_LIMIT_PER_IP` is ignored |
 | Git-triggered builds | connected (UI only; does not deploy the Worker) |
-| GitHub Actions | `.github/workflows/ci.yml` — lint, typecheck, test, build, e2e; no deploy |
+| GitHub Actions | `.github/workflows/ci.yml` — gitleaks + quality/e2e; SHA-pinned; no deploy |
 | Measurement host | `https://speed-measure.alexandrujungean.workers.dev` — `/health` 204, `/session`, `/down`, `/ping` live; `/up` not on this version |
 | Worker version | `11c92517-0b79-43c2-8607-772bd152c1b8` (2026-09-19T12:24:50Z, pre-`/up`) |
 | Worker / KV / secrets | `speed-measure` / `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) as `RL` / `RATE_LIMIT_SALT` + `SESSION_HMAC_KEY` |

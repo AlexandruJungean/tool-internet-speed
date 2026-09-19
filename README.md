@@ -63,6 +63,6 @@ Local UI: <http://localhost:3000>
 
 Required scripts: `lint`, `typecheck`, `test`, `test:e2e`, `build`.
 Worker: `worker:assets`, `worker:dev`, `worker:deploy`.
-CI: `.github/workflows/ci.yml` (no deploy, no live speed test).
+CI: `.github/workflows/ci.yml` (gitleaks + quality/e2e, SHA-pinned, no deploy).
 
 Do not move `alexjungean.com` nameservers. Do not add Workers Paid.
