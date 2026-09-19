@@ -36,7 +36,8 @@ quality/e2e, SHA-pinned, no deploy). Live IDs:
 npm run worker:deploy
 ```
 
-Confirm `POST /up` without a session is **401** (not 404), then update
+Then `npm run worker:smoke` (`GET /health` → 204, `POST /up` without a
+session → **401**, not 404). Update
 [CURRENT-STATE.md](CURRENT-STATE.md) with the new Worker version id.
 
 CORS allows `https://speed.alexjungean.com`,

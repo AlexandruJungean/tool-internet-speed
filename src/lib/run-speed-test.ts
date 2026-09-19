@@ -20,6 +20,7 @@ export type SpeedProgress = {
   phase: SpeedProgressPhase;
   bytes: number;
   mbps: number | null;
+  testsRemainingToday?: number;
 };
 
 export type ResourceTimingSample = {
@@ -222,10 +223,11 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
   }
 
   const session = await parseSession(sessionResponse);
+  const remaining = session.limits.testsRemainingToday;
   const downloadBytes = Math.min(session.limits.downloadMaxBytes || DOWNLOAD_MAX_BYTES, DOWNLOAD_MAX_BYTES);
   const auth = { Authorization: `Bearer ${session.token}` };
 
-  hooks.onProgress?.({ phase: "warmup", bytes: 0, mbps: null });
+  hooks.onProgress?.({ phase: "warmup", bytes: 0, mbps: null, testsRemainingToday: remaining });
   let warmupResponse: Response;
   try {
     warmupResponse = await fetchFn(measurementUrl(baseUrl, "/down", { bytes: String(WARMUP_DOWNLOAD_BYTES) }), {
@@ -281,7 +283,7 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
           mbps = null;
         }
       }
-      hooks.onProgress?.({ phase: "download", bytes, mbps });
+      hooks.onProgress?.({ phase: "download", bytes, mbps, testsRemainingToday: remaining });
     },
   });
 
@@ -346,8 +348,8 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
   }
 
   let uploadBytes = 0;
-  let uploadT0: number | null = null;
-  let uploadTEnd: number | null = null;
+  let uploadPhaseStarted: number | null = null;
+  let uploadTransferMs = 0;
   let uploadElapsedSeconds = 0;
   let uploadMbps: number | null = null;
 
@@ -361,10 +363,11 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
       if (now() - uploadStarted > CLIENT_PHASE_TIMEOUT_MS) {
         throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
       }
-      if (uploadT0 !== null && now() - uploadT0 >= uploadPhaseMax) {
+      if (uploadPhaseStarted !== null && now() - uploadPhaseStarted >= uploadPhaseMax) {
         break;
       }
-      const remainingMs = uploadT0 === null ? uploadPhaseMax : uploadPhaseMax - (now() - uploadT0);
+      const remainingMs =
+        uploadPhaseStarted === null ? uploadPhaseMax : uploadPhaseMax - (now() - uploadPhaseStarted);
       if (remainingMs <= 0) {
         break;
       }
@@ -380,12 +383,12 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
       if (posted === "aborted") {
         break;
       }
-      if (uploadT0 === null) {
-        uploadT0 = posted.t0;
+      if (uploadPhaseStarted === null) {
+        uploadPhaseStarted = posted.t0;
       }
-      uploadTEnd = posted.tEnd;
+      uploadTransferMs += posted.tEnd - posted.t0;
       uploadBytes += chunk;
-      const uploadElapsed = (uploadTEnd - uploadT0) / 1000;
+      const uploadElapsed = uploadTransferMs / 1000;
       let mbps: number | null = null;
       if (uploadElapsed >= 0.05 && uploadBytes > 0) {
         try {
@@ -394,13 +397,13 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
           mbps = null;
         }
       }
-      hooks.onProgress?.({ phase: "upload", bytes: uploadBytes, mbps });
+      hooks.onProgress?.({ phase: "upload", bytes: uploadBytes, mbps, testsRemainingToday: remaining });
     }
 
-    if (uploadT0 === null || uploadTEnd === null || uploadBytes <= 0) {
+    if (uploadPhaseStarted === null || uploadTransferMs <= 0 || uploadBytes <= 0) {
       throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
     }
-    uploadElapsedSeconds = (uploadTEnd - uploadT0) / 1000;
+    uploadElapsedSeconds = uploadTransferMs / 1000;
     uploadMbps = throughputMbps(uploadBytes, uploadElapsedSeconds);
   } catch (error) {
     throw attachPartial(error, downloadPartial);
@@ -413,7 +416,7 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
     uploadElapsedSeconds,
   };
 
-  hooks.onProgress?.({ phase: "latency", bytes: 0, mbps: null });
+  hooks.onProgress?.({ phase: "latency", bytes: 0, mbps: null, testsRemainingToday: remaining });
   const pingStarted = now();
   const pingSamples: number[] = [];
   try {

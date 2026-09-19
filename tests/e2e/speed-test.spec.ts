@@ -66,9 +66,11 @@ test("Start is the first useful control and keyboard-activates", async ({ page }
   await start.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Measured to the nearest Cloudflare edge/)).toBeVisible();
-  await expect(page.getByText(/1 MiB upload posts/)).toBeVisible();
+  await expect(page.getByText(/1 MiB HTTP upload posts/)).toBeVisible();
   await expect(page.getByText(/Mbps/).first()).toBeVisible();
-  await expect(page.getByTestId("tests-remaining")).toHaveText("4 tests remaining today.");
+  await expect(page.getByTestId("tests-remaining")).toHaveText(
+    "4 tests remaining today. A retry in the same minute may need to wait.",
+  );
 });
 
 test("Start stays above the fold at 360×800", async ({ browser }) => {
@@ -196,7 +198,9 @@ test("an upload failure keeps the download number", async ({ page }) => {
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.getByTestId("speed-test-error")).toBeVisible();
   await expect(page.getByText(/for example IAD/)).toBeVisible();
-  await expect(page.getByTestId("tests-remaining")).toHaveText("4 tests remaining today.");
+  await expect(page.getByTestId("tests-remaining")).toHaveText(
+    "4 tests remaining today. A retry in the same minute may need to wait.",
+  );
   await expect(page.locator("dl dd").first()).not.toHaveText(/^—/);
 });
 

@@ -32,11 +32,15 @@ npm run worker:deploy
 
 This regenerates gitignored `worker/public/payload.bin` and deploys
 `worker/`, including `vars.DAILY_TESTS_PER_IP`. Secrets stay in the
-dashboard. After a deploy, confirm:
+dashboard. After a deploy:
 
-- `GET /health` → 204
-- `POST /up` without a session → 401 (not 404)
-- `GET /payload.bin` → 404
+```bash
+npm run worker:smoke
+```
+
+That is two requests only: `GET /health` → 204 and `POST /up` without a
+session → 401. It does not run a speed test. Then confirm
+`GET /payload.bin` → 404 if you changed assets.
 
 The UI already defaults to this origin. A Netlify
 `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` is optional.

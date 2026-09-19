@@ -37,7 +37,9 @@ describe("SpeedTest", () => {
     });
     expect(screen.getByText("20.0")).toBeInTheDocument();
     expect(screen.getByText(/for example IAD/)).toBeInTheDocument();
-    expect(screen.getByTestId("tests-remaining")).toHaveTextContent("4 tests remaining today.");
+    expect(screen.getByTestId("tests-remaining")).toHaveTextContent(
+      "4 tests remaining today. A retry in the same minute may need to wait.",
+    );
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText(/jitter 2 ms/)).toBeInTheDocument();
 
@@ -59,6 +61,7 @@ describe("SpeedTest", () => {
         "Daily limit reached. Try again tomorrow.",
       );
     });
+    expect(screen.getByTestId("tests-remaining")).toHaveTextContent("No tests remaining today.");
   });
 
   it("shows a timeout error", async () => {
@@ -97,10 +100,13 @@ describe("SpeedTest", () => {
     await waitFor(() => {
       expect(screen.getByText("Opening a test session…")).toBeInTheDocument();
     });
-    report?.({ phase: "warmup", bytes: 0, mbps: null });
+    report?.({ phase: "warmup", bytes: 0, mbps: null, testsRemainingToday: 4 });
     await waitFor(() => {
       expect(screen.getByText("Warming up…")).toBeInTheDocument();
     });
+    expect(screen.getByTestId("tests-remaining")).toHaveTextContent(
+      "4 tests remaining today. A retry in the same minute may need to wait.",
+    );
     report?.({ phase: "download", bytes: 0, mbps: null });
     await waitFor(() => {
       expect(screen.getByText("Measuring download…")).toBeInTheDocument();
@@ -124,7 +130,9 @@ describe("SpeedTest", () => {
       expect(screen.getByText("94.3")).toBeInTheDocument();
     });
     expect(screen.getByTestId("speed-test-error")).toHaveTextContent("The test failed. Try Start again.");
-    expect(screen.getByTestId("tests-remaining")).toHaveTextContent("4 tests remaining today.");
+    expect(screen.getByTestId("tests-remaining")).toHaveTextContent(
+      "4 tests remaining today. A retry in the same minute may need to wait.",
+    );
     expect(screen.getByText(/for example IAD/)).toBeInTheDocument();
     expect(screen.getAllByText("—")).toHaveLength(2);
   });

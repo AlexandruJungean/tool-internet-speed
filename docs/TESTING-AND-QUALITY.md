@@ -1,7 +1,9 @@
 # Testing and quality
 
 Required scripts: `lint`, `typecheck`, `test`, `test:e2e`, `build`.
-Worker: `worker:assets`, `worker:dev`, `worker:deploy`.
+Worker: `worker:assets`, `worker:dev`, `worker:deploy`, `worker:smoke`
+(two live requests only: `/health` 204 and `/up` without session 401).
+Do not put `worker:smoke` in CI.
 
 ## Must cover
 

@@ -149,6 +149,45 @@ describe("runSpeedTest", () => {
     expect(result.uploadMbps).toBeCloseTo(8.388608);
   });
 
+  it("sums scored POST durations and ignores gaps between them", async () => {
+    const session = sessionJson();
+    session.limits.uploadMaxBytes = 2_097_152;
+
+    const fetchFn = mockHost(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(session), { status: 200 });
+      }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
+      return new Response(streamOf(12_500_000), { status: 200 });
+    });
+
+    let upCalls = 0;
+    const result = await runSpeedTest("https://speed-measure.example", {
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes("/up")) {
+          upCalls += 1;
+        }
+        return fetchFn(input, init);
+      }) as typeof fetch,
+      now: (() => {
+        let t = 0;
+        return () => {
+          t += 1000;
+          return t;
+        };
+      })(),
+      resourceTiming: () => ({ requestStart: 0, responseStart: 12 }),
+    });
+
+    expect(upCalls).toBe(3);
+    expect(result.uploadBytes).toBe(2_097_152);
+    expect(result.uploadElapsedSeconds).toBe(2);
+    expect(result.uploadMbps).toBeCloseTo(8.388608);
+  });
+
   it("maps a daily 429 to rate-limited-daily", async () => {
     const fetchFn = vi.fn(async () => {
       return new Response(JSON.stringify({ error: "rate_limited", scope: "daily" }), {

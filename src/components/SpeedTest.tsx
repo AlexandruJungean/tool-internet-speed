@@ -15,6 +15,7 @@ type UiState = {
   runningPhase?: SpeedProgressPhase;
   liveDownloadMbps: number | null;
   liveUploadMbps: number | null;
+  testsRemainingToday: number | null;
   result: SpeedTestResult | null;
   errorKind: MeasurementErrorKind | null;
 };
@@ -23,23 +24,22 @@ const idleState: UiState = {
   status: "idle",
   liveDownloadMbps: null,
   liveUploadMbps: null,
+  testsRemainingToday: null,
   result: null,
   errorKind: null,
 };
 
 function caveatText(result: SpeedTestResult | null): string {
   const example = result?.colo ? result.colo : "IAD";
-  return `Measured to the nearest Cloudflare edge (for example ${example}). 25 MiB download, 1 MiB upload posts (5 MiB cap). Fast links finish quickly and the numbers are noisier. Not a multi-server ISP lab and not a certified result.`;
+  return `Measured to the nearest Cloudflare edge (for example ${example}). 25 MiB download, sequential 1 MiB HTTP upload posts (5 MiB cap). Upload Mbps sums those posts, not the gaps between them. Fast links finish quickly and the numbers are noisier. Not a multi-server ISP lab and not a certified result.`;
 }
 
 function remainingCopy(count: number): string {
   if (count <= 0) {
     return "No tests remaining today.";
   }
-  if (count === 1) {
-    return "1 test remaining today.";
-  }
-  return `${count} tests remaining today.`;
+  const head = count === 1 ? "1 test remaining today." : `${count} tests remaining today.`;
+  return `${head} A retry in the same minute may need to wait.`;
 }
 
 function resultFromPartial(error: unknown): SpeedTestResult | null {
@@ -108,6 +108,7 @@ export function SpeedTest({
       runningPhase: "session",
       liveDownloadMbps: null,
       liveUploadMbps: null,
+      testsRemainingToday: null,
       result: null,
       errorKind: null,
     });
@@ -118,23 +119,13 @@ export function SpeedTest({
           if (id !== runId.current) {
             return;
           }
-          if (progress.phase === "download") {
-            setState((current) => ({
-              ...current,
-              runningPhase: "download",
-              liveDownloadMbps: progress.mbps,
-            }));
-            return;
-          }
-          if (progress.phase === "upload") {
-            setState((current) => ({
-              ...current,
-              runningPhase: "upload",
-              liveUploadMbps: progress.mbps,
-            }));
-            return;
-          }
-          setState((current) => ({ ...current, runningPhase: progress.phase }));
+          setState((current) => ({
+            ...current,
+            runningPhase: progress.phase,
+            testsRemainingToday: progress.testsRemainingToday ?? current.testsRemainingToday,
+            liveDownloadMbps: progress.phase === "download" ? progress.mbps : current.liveDownloadMbps,
+            liveUploadMbps: progress.phase === "upload" ? progress.mbps : current.liveUploadMbps,
+          }));
         },
       });
       if (id !== runId.current) {
@@ -144,6 +135,7 @@ export function SpeedTest({
         status: "result",
         liveDownloadMbps: null,
         liveUploadMbps: null,
+        testsRemainingToday: result.testsRemainingToday,
         result,
         errorKind: null,
       });
@@ -155,13 +147,16 @@ export function SpeedTest({
         return;
       }
       const kind = error instanceof MeasurementError ? error.kind : "invalid";
-      setState({
+      const partial = resultFromPartial(error);
+      setState((current) => ({
         status: kind.startsWith("rate-limited") ? "rate-limited" : "error",
         liveDownloadMbps: null,
         liveUploadMbps: null,
-        result: resultFromPartial(error),
+        testsRemainingToday:
+          kind === "rate-limited-daily" ? 0 : (partial?.testsRemainingToday ?? current.testsRemainingToday),
+        result: partial,
         errorKind: kind,
-      });
+      }));
     }
   }
 
@@ -182,6 +177,7 @@ export function SpeedTest({
   const latencyDisplay = state.result?.latencyMs != null ? String(state.result.latencyMs) : "—";
   const jitterDisplay =
     state.result?.jitterMs != null ? Math.round(state.result.jitterMs) : null;
+  const remainingToday = state.result?.testsRemainingToday ?? state.testsRemainingToday;
 
   return (
     <div className="flex max-w-3xl flex-col items-start gap-6">
@@ -222,13 +218,12 @@ export function SpeedTest({
           </dl>
         ) : null}
 
-        {state.result ? (
-          <>
-            <p className="text-sm text-text-muted">{caveatText(state.result)}</p>
-            <p className="text-sm text-text-muted" data-testid="tests-remaining">
-              {remainingCopy(state.result.testsRemainingToday)}
-            </p>
-          </>
+        {state.result ? <p className="text-sm text-text-muted">{caveatText(state.result)}</p> : null}
+
+        {remainingToday !== null ? (
+          <p className="text-sm text-text-muted" data-testid="tests-remaining">
+            {remainingCopy(remainingToday)}
+          </p>
         ) : null}
 
         {state.errorKind ? (

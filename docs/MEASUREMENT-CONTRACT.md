@@ -2,7 +2,7 @@
 
 **Status:** Free-only revision (2026-09-19). 25 MiB static download + 1 MiB upload posts. No Workers Paid.  
 **Host:** Cloudflare Worker, **Workers Free**  
-**Updated:** 2026-09-19 (TTL 90 s, TAO, incompressible payloads, Netlify CORS, KV GET+PUT)  
+**Updated:** 2026-09-19 (TTL 90 s, upload Mbps = sum of POST durations, KV GET+PUT)  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04
 
 This is the source of truth for payload sizes, duration caps, Mbps math,
@@ -40,7 +40,8 @@ results with `request.cf.colo` when present, otherwise “this Cloudflare
 edge”. Example UI caveat:
 
 > Measured to the nearest Cloudflare edge (for example IAD). 25 MiB
-> download, 1 MiB upload posts. Not a multi-server ISP lab and not a
+> download, sequential 1 MiB HTTP upload posts. Upload Mbps sums those
+> posts, not the gaps between them. Not a multi-server ISP lab and not a
 > certified result.
 
 ## 2. Endpoints
@@ -193,12 +194,15 @@ throughputMbps = (bytes * 8) / (elapsedSeconds * 1_000_000)
 `bytes` is the count the client actually transferred after warmup, including
 only body octets (not TLS/HTTP headers).
 
-`elapsedSeconds` is wall time for that phase:
+`elapsedSeconds` for download is wall time for that phase. For upload it is
+the **sum of each scored POST** (`response headers − fetch start`). Gaps
+between sequential HTTP posts (random fill, next handshake) are not scored.
+The 8 s phase cap is still wall time from the first scored fetch.
 
 | Phase | Start | End |
 |---|---|---|
 | Download | first body chunk (`tFirst`) | last chunk or abort (`tEnd`) |
-| Upload | first scored `fetch` start (`t0`) | last scored response headers (`tEnd`) |
+| Upload | sum of scored POST durations | abort an in-flight POST at the wall-clock phase cap; do not score it |
 
 If download never yields a first chunk, fail that phase (timeout / blocked).
 If upload never completes a scored POST, fail that phase. Do not fall back
