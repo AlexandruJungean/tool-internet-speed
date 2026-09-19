@@ -32,7 +32,18 @@ generate a generic OG image in code.
 
 ## Suite index
 
-Start is live. Add it to the **Use them now** list on
-`https://alexjungean.com/tools` as **Open** when you want the public row.
+List on `https://alexjungean.com/tools` as **Open** in the **Use them now**
+block of `AlexandruJungean/alexandru-jungean-website` (`tools.html`, plus
+`llms.txt` / `llms-full.txt`). Same pattern as Password Generator.
+
+```html
+<a href="https://speed.alexjungean.com" target="_blank" rel="noopener noreferrer" class="tools-row">
+  <div class="tools-row-copy">
+    <div class="tools-row-name">Internet Speed Test</div>
+    <p class="tools-row-desc">Measure download, upload, and latency to a Cloudflare edge. No account.</p>
+  </div>
+  <span class="tools-row-action">Open</span>
+</a>
+```
 
 Legal prose stays on `/privacy`, `/terms`, `/cookies`, `/legal`.

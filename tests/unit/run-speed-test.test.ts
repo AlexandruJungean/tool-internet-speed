@@ -27,6 +27,27 @@ function streamOf(bytes: number): ReadableStream<Uint8Array> {
   });
 }
 
+function timedDownloadNow() {
+  let measuring = false;
+  let measureTick = 0;
+  return {
+    mark(url: string) {
+      if (url.includes("/down") && !url.includes("bytes=262144")) {
+        measuring = true;
+      } else if (url.includes("/up") || url.includes("/ping")) {
+        measuring = false;
+      }
+    },
+    now: () => {
+      if (measuring) {
+        measureTick += 1;
+        return measureTick <= 2 ? 0 : 1000;
+      }
+      return performance.now();
+    },
+  };
+}
+
 function mockHost(fetchFn: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -231,5 +252,198 @@ describe("runSpeedTest", () => {
 
     expect(result.latencyMs).toBe(12);
     expect(result.jitterMs).toBeCloseTo(2.4);
+  });
+
+  it("keeps download Mbps on the error when /up fails", async () => {
+    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(sessionJson()), { status: 200 });
+      }
+      if (url.includes("/up")) {
+        return new Response(JSON.stringify({ error: "not_found" }), { status: 404 });
+      }
+      return new Response(streamOf(12_500_000), { status: 200 });
+    });
+
+    let measuring = false;
+    let measureTick = 0;
+    let idle = 10_000;
+    await expect(
+      runSpeedTest("https://speed-measure.example", {
+        fetch: (async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.includes("/down") && !url.includes("bytes=262144")) {
+            measuring = true;
+          }
+          return fetchFn(input);
+        }) as typeof fetch,
+        now: () => {
+          if (measuring) {
+            measureTick += 1;
+            return measureTick <= 2 ? 0 : 1000;
+          }
+          idle += 200;
+          return idle;
+        },
+      }),
+    ).rejects.toMatchObject({
+      kind: "invalid",
+      partial: {
+        downloadMbps: 100,
+        bytes: 12_500_000,
+        colo: "IAD",
+        testsRemainingToday: 4,
+      },
+    });
+  });
+
+  it("aborts an in-flight scored POST when the phase ends and does not count it", async () => {
+    const session = sessionJson();
+    session.limits.phaseMaxMs = 40;
+    session.limits.uploadMaxBytes = 2_097_152;
+
+    let upCalls = 0;
+    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(session), { status: 200 });
+      }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
+      if (url.includes("/up")) {
+        upCalls += 1;
+        if (upCalls === 1) {
+          return new Response(null, { status: 204 });
+        }
+        await new Promise<never>((_, reject) => {
+          const signal = init?.signal;
+          if (signal?.aborted) {
+            reject(new DOMException("Aborted", "AbortError"));
+            return;
+          }
+          signal?.addEventListener(
+            "abort",
+            () => reject(new DOMException("Aborted", "AbortError")),
+            { once: true },
+          );
+        });
+      }
+      return new Response(streamOf(12_500_000), { status: 200 });
+    });
+
+    const clock = timedDownloadNow();
+    await expect(
+      runSpeedTest("https://speed-measure.example", {
+        fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+          clock.mark(String(input));
+          return fetchFn(input, init);
+        }) as typeof fetch,
+        now: clock.now,
+      }),
+    ).rejects.toMatchObject({
+      kind: "timeout",
+      partial: expect.objectContaining({
+        downloadMbps: 100,
+        colo: "IAD",
+        testsRemainingToday: 4,
+      }),
+    });
+    expect(upCalls).toBe(2);
+  });
+
+  it("keeps completed upload POSTs when a later in-flight POST is aborted", async () => {
+    const session = sessionJson();
+    session.limits.phaseMaxMs = 80;
+    session.limits.uploadMaxBytes = 2_097_152;
+
+    let upCalls = 0;
+    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(session), { status: 200 });
+      }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
+      if (url.includes("/up")) {
+        upCalls += 1;
+        if (upCalls <= 2) {
+          return new Response(null, { status: 204 });
+        }
+        await new Promise<never>((_, reject) => {
+          const signal = init?.signal;
+          if (signal?.aborted) {
+            reject(new DOMException("Aborted", "AbortError"));
+            return;
+          }
+          signal?.addEventListener(
+            "abort",
+            () => reject(new DOMException("Aborted", "AbortError")),
+            { once: true },
+          );
+        });
+      }
+      return new Response(streamOf(12_500_000), { status: 200 });
+    });
+
+    const clock = timedDownloadNow();
+    const result = await runSpeedTest("https://speed-measure.example", {
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        clock.mark(String(input));
+        return fetchFn(input, init);
+      }) as typeof fetch,
+      now: clock.now,
+      resourceTiming: () => ({ requestStart: 0, responseStart: 12 }),
+    });
+
+    expect(upCalls).toBe(3);
+    expect(result.uploadBytes).toBe(1_048_576);
+    expect(result.uploadMbps).not.toBeNull();
+    expect(result.latencyMs).toBe(12);
+  });
+
+  it("rethrows a user abort during an in-flight POST", async () => {
+    const controller = new AbortController();
+    let upCalls = 0;
+    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(sessionJson()), { status: 200 });
+      }
+      if (url.includes("/up")) {
+        upCalls += 1;
+        if (upCalls === 1) {
+          return new Response(null, { status: 204 });
+        }
+        setTimeout(() => controller.abort(), 5);
+        await new Promise<never>((_, reject) => {
+          const signal = init?.signal;
+          if (signal?.aborted) {
+            reject(new DOMException("Aborted", "AbortError"));
+            return;
+          }
+          signal?.addEventListener(
+            "abort",
+            () => reject(new DOMException("Aborted", "AbortError")),
+            { once: true },
+          );
+        });
+      }
+      return new Response(streamOf(12_500_000), { status: 200 });
+    });
+
+    const clock = timedDownloadNow();
+    await expect(
+      runSpeedTest("https://speed-measure.example", {
+        fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+          clock.mark(String(input));
+          return fetchFn(input, init);
+        }) as typeof fetch,
+        now: clock.now,
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
 });

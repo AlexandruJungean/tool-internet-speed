@@ -37,6 +37,7 @@ describe("SpeedTest", () => {
     });
     expect(screen.getByText("20.0")).toBeInTheDocument();
     expect(screen.getByText(/for example IAD/)).toBeInTheDocument();
+    expect(screen.getByTestId("tests-remaining")).toHaveTextContent("4 tests remaining today.");
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText(/jitter 2 ms/)).toBeInTheDocument();
 
@@ -104,6 +105,28 @@ describe("SpeedTest", () => {
     await waitFor(() => {
       expect(screen.getByText("Measuring download…")).toBeInTheDocument();
     });
+  });
+
+  it("keeps the download number when a later phase fails", async () => {
+    const runTest = vi.fn().mockRejectedValue(
+      new MeasurementError("invalid", "The test failed. Try Start again.", undefined, {
+        downloadMbps: 94.3,
+        bytes: 12_500_000,
+        elapsedSeconds: 1,
+        colo: "IAD",
+        regionLabel: "Cloudflare edge IAD",
+        testsRemainingToday: 4,
+      }),
+    );
+    render(<SpeedTest measurementBaseUrl="https://speed-measure.example" runTest={runTest} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => {
+      expect(screen.getByText("94.3")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("speed-test-error")).toHaveTextContent("The test failed. Try Start again.");
+    expect(screen.getByTestId("tests-remaining")).toHaveTextContent("4 tests remaining today.");
+    expect(screen.getByText(/for example IAD/)).toBeInTheDocument();
+    expect(screen.getAllByText("—")).toHaveLength(2);
   });
 
   it("shows a cap-check failure", async () => {

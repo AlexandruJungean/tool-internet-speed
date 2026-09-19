@@ -7,15 +7,43 @@ export type MeasurementErrorKind =
   | "expired"
   | "invalid";
 
+export type SpeedTestPartial = {
+  downloadMbps?: number;
+  uploadMbps?: number;
+  bytes?: number;
+  uploadBytes?: number;
+  elapsedSeconds?: number;
+  uploadElapsedSeconds?: number;
+  latencyMs?: number;
+  jitterMs?: number | null;
+  colo?: string;
+  regionLabel?: string;
+  testsRemainingToday?: number;
+};
+
 export class MeasurementError extends Error {
   readonly kind: MeasurementErrorKind;
   readonly retryAfterSec?: number;
+  readonly partial?: SpeedTestPartial;
 
-  constructor(kind: MeasurementErrorKind, message: string, retryAfterSec?: number) {
+  constructor(
+    kind: MeasurementErrorKind,
+    message: string,
+    retryAfterSec?: number,
+    partial?: SpeedTestPartial,
+  ) {
     super(message);
     this.name = "MeasurementError";
     this.kind = kind;
     this.retryAfterSec = retryAfterSec;
+    this.partial = partial;
+  }
+
+  withPartial(partial: SpeedTestPartial): MeasurementError {
+    return new MeasurementError(this.kind, this.message, this.retryAfterSec, {
+      ...this.partial,
+      ...partial,
+    });
   }
 }
 

@@ -32,6 +32,39 @@ function caveatText(result: SpeedTestResult | null): string {
   return `Measured to the nearest Cloudflare edge (for example ${example}). 25 MiB download, 1 MiB upload posts (5 MiB cap). Fast links finish quickly and the numbers are noisier. Not a multi-server ISP lab and not a certified result.`;
 }
 
+function remainingCopy(count: number): string {
+  if (count <= 0) {
+    return "No tests remaining today.";
+  }
+  if (count === 1) {
+    return "1 test remaining today.";
+  }
+  return `${count} tests remaining today.`;
+}
+
+function resultFromPartial(error: unknown): SpeedTestResult | null {
+  if (!(error instanceof MeasurementError) || !error.partial) {
+    return null;
+  }
+  const partial = error.partial;
+  if (partial.downloadMbps == null || !partial.colo || !partial.regionLabel) {
+    return null;
+  }
+  return {
+    downloadMbps: partial.downloadMbps,
+    uploadMbps: partial.uploadMbps ?? null,
+    bytes: partial.bytes ?? 0,
+    uploadBytes: partial.uploadBytes ?? 0,
+    elapsedSeconds: partial.elapsedSeconds ?? 0,
+    uploadElapsedSeconds: partial.uploadElapsedSeconds ?? 0,
+    latencyMs: partial.latencyMs ?? null,
+    jitterMs: partial.jitterMs ?? null,
+    colo: partial.colo,
+    regionLabel: partial.regionLabel,
+    testsRemainingToday: partial.testsRemainingToday ?? 0,
+  };
+}
+
 function runningCopy(phase?: SpeedProgressPhase): string {
   if (phase === "session") {
     return "Opening a test session…";
@@ -126,32 +159,29 @@ export function SpeedTest({
         status: kind.startsWith("rate-limited") ? "rate-limited" : "error",
         liveDownloadMbps: null,
         liveUploadMbps: null,
-        result: null,
+        result: resultFromPartial(error),
         errorKind: kind,
       });
     }
   }
 
   const running = state.status === "running";
-  const showMetrics = state.status === "running" || state.status === "result";
+  const showMetrics = running || state.result !== null;
   const downloadDisplay =
-    state.status === "result" && state.result
+    state.result
       ? formatMbps(state.result.downloadMbps)
       : running && state.liveDownloadMbps !== null
         ? formatMbps(state.liveDownloadMbps)
         : "—";
   const uploadDisplay =
-    state.status === "result" && state.result
+    state.result?.uploadMbps != null
       ? formatMbps(state.result.uploadMbps)
       : running && state.liveUploadMbps !== null
         ? formatMbps(state.liveUploadMbps)
         : "—";
-  const latencyDisplay =
-    state.status === "result" && state.result ? String(state.result.latencyMs) : "—";
+  const latencyDisplay = state.result?.latencyMs != null ? String(state.result.latencyMs) : "—";
   const jitterDisplay =
-    state.status === "result" && state.result && state.result.jitterMs !== null
-      ? Math.round(state.result.jitterMs)
-      : null;
+    state.result?.jitterMs != null ? Math.round(state.result.jitterMs) : null;
 
   return (
     <div className="flex max-w-3xl flex-col items-start gap-6">
@@ -192,8 +222,13 @@ export function SpeedTest({
           </dl>
         ) : null}
 
-        {state.status === "result" && state.result ? (
-          <p className="text-sm text-text-muted">{caveatText(state.result)}</p>
+        {state.result ? (
+          <>
+            <p className="text-sm text-text-muted">{caveatText(state.result)}</p>
+            <p className="text-sm text-text-muted" data-testid="tests-remaining">
+              {remainingCopy(state.result.testsRemainingToday)}
+            </p>
+          </>
         ) : null}
 
         {state.errorKind ? (

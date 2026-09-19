@@ -17,3 +17,6 @@ export const SITE_DESCRIPTION =
 /** Build-time origin. Netlify env is optional; the Worker URL is the default. */
 export const MEASUREMENT_BASE_URL =
   process.env.NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL?.trim() || DEFAULT_MEASUREMENT_BASE_URL;
+
+/** CSP `connect-src` origin. Same value the UI fetches. */
+export const MEASUREMENT_CONNECT_SRC = MEASUREMENT_BASE_URL;

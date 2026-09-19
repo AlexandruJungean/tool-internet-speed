@@ -15,7 +15,8 @@ The UI is a static export (`output: "export"`). Throughput never runs inside a
 Netlify Function. Do not add environment variables in git.
 `NEXT_PUBLIC_SITE_URL` falls back to `https://speed.alexjungean.com`.
 `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` falls back to
-`https://speed-measure.alexandrujungean.workers.dev`.
+`https://speed-measure.alexandrujungean.workers.dev`. `npm run build`
+rewrites `netlify.toml` `connect-src` to that origin.
 
 Git-triggered Netlify builds are connected. That republishes the **UI only**.
 It does not deploy the Worker and does not change the daily cap.
@@ -64,7 +65,10 @@ subdomain. No HTML tag, no site env, no Analytics, no Tag Manager.
 Property: URL-prefix `https://speed.alexjungean.com` (verified). Sitemap
 `https://speed.alexjungean.com/sitemap.xml` submitted.
 
-Listing on `alexjungean.com/tools` as **Open** is a separate operator step.
+Listing on `alexjungean.com/tools` as **Open** is applied in
+`AlexandruJungean/alexandru-jungean-website` (`tools.html`). Merge
+https://github.com/AlexandruJungean/alexandru-jungean-website/pull/8
+to publish the row.
 
 ```text
 https://github.com/AlexandruJungean/tool-internet-speed.git

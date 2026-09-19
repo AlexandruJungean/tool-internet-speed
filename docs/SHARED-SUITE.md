@@ -74,7 +74,7 @@ product color.
 ## UX over SEO
 
 The page is the tool. Legal copy lives on `/privacy`, `/terms`, `/cookies`,
-`/legal`. Do not add pair/landing routes or marketing sections to rank. When
-you want the public row, list it on `alexjungean.com/tools` as **Open**.
-Listing is a separate operator step. The Free product scores download,
-upload, and HTTP ping. Do not add Workers Paid.
+`/legal`. Do not add pair/landing routes or marketing sections to rank. The
+public row is **Open** on `alexjungean.com/tools` (site repo
+`alexandru-jungean-website`). The Free product scores download, upload, and
+HTTP ping. Do not add Workers Paid.

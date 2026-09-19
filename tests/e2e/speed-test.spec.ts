@@ -68,6 +68,7 @@ test("Start is the first useful control and keyboard-activates", async ({ page }
   await expect(page.getByText(/Measured to the nearest Cloudflare edge/)).toBeVisible();
   await expect(page.getByText(/1 MiB upload posts/)).toBeVisible();
   await expect(page.getByText(/Mbps/).first()).toBeVisible();
+  await expect(page.getByTestId("tests-remaining")).toHaveText("4 tests remaining today.");
 });
 
 test("Start stays above the fold at 360×800", async ({ browser }) => {
@@ -148,6 +149,55 @@ test("daily cap shows an actionable rate-limited state", async ({ page }) => {
   await expect(page.getByTestId("speed-test-error")).toHaveText(
     "Daily limit reached. Try again tomorrow.",
   );
+});
+
+test("an upload failure keeps the download number", async ({ page }) => {
+  await page.route(`${measure}/**`, async (route) => {
+    const request = route.request();
+    const origin = request.headers()["origin"] ?? "http://127.0.0.1:3020";
+    const cors = {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors });
+      return;
+    }
+    const url = request.url();
+    if (url.includes("/session")) {
+      await route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify(sessionBody("IAD")),
+      });
+      return;
+    }
+    if (url.includes("/down")) {
+      await route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/octet-stream" },
+        body: Buffer.alloc(125_000),
+      });
+      return;
+    }
+    if (url.includes("/up")) {
+      await route.fulfill({
+        status: 404,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "not_found" }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, headers: cors, body: "not found" });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByTestId("speed-test-error")).toBeVisible();
+  await expect(page.getByText(/for example IAD/)).toBeVisible();
+  await expect(page.getByTestId("tests-remaining")).toHaveText("4 tests remaining today.");
+  await expect(page.locator("dl dd").first()).not.toHaveText(/^—/);
 });
 
 test("a blocked measurement host shows an actionable error", async ({ page }) => {

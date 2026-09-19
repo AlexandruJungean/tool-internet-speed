@@ -26,7 +26,7 @@ version until `npm run worker:deploy`. Do not add Workers Paid.
 | Workers plan | **Free**. Do not upgrade to Paid. |
 | Vanity measure host | postponed |
 | Search Console | **Done.** DNS TXT + Verify + sitemap `https://speed.alexjungean.com/sitemap.xml` |
-| `/tools` | operator step (Start UI is live) |
+| `/tools` | Open row applied in `alexandru-jungean-website` (merge that PR to publish) |
 
 ## Repo vs production
 
@@ -76,16 +76,18 @@ Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 |---|---|
 | `npm run lint` | pass |
 | `npm run typecheck` | pass |
-| `npm test` | 15 files, 52 tests pass |
-| `npm run test:e2e` | 11 passed |
+| `npm test` | 15 files, 57 tests pass |
+| `npm run test:e2e` | 12 passed |
 | `npm run build` | pass |
 
 ## Leftovers (operator)
 
 1. `npm run worker:deploy` so live `/up` and `DAILY_TESTS_PER_IP=50` match
    this repo. Confirm `POST /up` without a session is **401** (not 404), then
-   update this file with the new Worker version id.
-2. List on `alexjungean.com/tools` as **Open** when you want the public row.
+   update this file with the new Worker version id. After that deploy, a
+   failed upload no longer wipes a scored download (repo UI).
+2. Merge https://github.com/AlexandruJungean/alexandru-jungean-website/pull/8
+   so the **Open** row is live on `alexjungean.com/tools`.
 3. Do not move `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` stays postponed.
 4. Do not add Workers Paid.
 

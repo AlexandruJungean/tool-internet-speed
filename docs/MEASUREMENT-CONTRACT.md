@@ -148,7 +148,7 @@ A complete **Free** Start uses one session and this order:
 2. Warmup `/down?bytes=262144` (discarded)
 3. Measurement `/down` (abort at `PHASE_MAX_MS` or when `DOWNLOAD_MAX_BYTES` arrive)
 4. Warmup `POST /up` 64 KiB (discarded)
-5. Sequential `POST /up` 1 MiB until `UPLOAD_MAX_BYTES` or `PHASE_MAX_MS`
+5. Sequential `POST /up` 1 MiB until `UPLOAD_MAX_BYTES` or `PHASE_MAX_MS`. An in-flight POST is aborted at the phase cap and is not scored.
 6. `GET /ping` × 7 (first discarded)
 
 A second Start opens a new session and **replaces** the previous numbers. Do
@@ -338,5 +338,5 @@ egress.
 
 ## 9. Out of this contract
 
-Listing on `alexjungean.com/tools` is a separate operator step. Publish
-status: [CURRENT-STATE.md](CURRENT-STATE.md).
+Publish status: [CURRENT-STATE.md](CURRENT-STATE.md). Suite index row:
+[SEO-AND-CONTENT.md](SEO-AND-CONTENT.md).

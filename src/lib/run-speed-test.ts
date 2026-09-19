@@ -10,7 +10,7 @@ import {
   type SessionResponse,
 } from "@/lib/contract";
 import { displayLatencyMs, jitterMs } from "@/lib/latency";
-import { errorFromResponse, MeasurementError } from "@/lib/measurement-error";
+import { errorFromResponse, MeasurementError, type SpeedTestPartial } from "@/lib/measurement-error";
 import { throughputMbps } from "@/lib/throughput";
 
 export type SpeedProgressPhase = "session" | "warmup" | "download" | "upload" | "latency";
@@ -36,17 +36,53 @@ export type SpeedTestHooks = {
 
 export type SpeedTestResult = {
   downloadMbps: number;
-  uploadMbps: number;
+  uploadMbps: number | null;
   bytes: number;
   uploadBytes: number;
   elapsedSeconds: number;
   uploadElapsedSeconds: number;
-  latencyMs: number;
+  latencyMs: number | null;
   jitterMs: number | null;
   colo: string;
   regionLabel: string;
   testsRemainingToday: number;
 };
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+function mergeSignals(...signals: Array<AbortSignal | undefined>): AbortSignal | undefined {
+  const live = signals.filter((signal): signal is AbortSignal => Boolean(signal));
+  if (live.length === 0) {
+    return undefined;
+  }
+  if (live.length === 1) {
+    return live[0];
+  }
+  if (typeof AbortSignal.any === "function") {
+    return AbortSignal.any(live);
+  }
+  const controller = new AbortController();
+  for (const signal of live) {
+    if (signal.aborted) {
+      controller.abort();
+      return controller.signal;
+    }
+    signal.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+  return controller.signal;
+}
+
+function attachPartial(error: unknown, partial: SpeedTestPartial): unknown {
+  if (isAbortError(error)) {
+    return error;
+  }
+  if (error instanceof MeasurementError) {
+    return error.withPartial(partial);
+  }
+  return error;
+}
 
 function measurementUrl(baseUrl: string, path: string, query?: Record<string, string>): string {
   const url = new URL(path, `${baseUrl.replace(/\/$/, "")}/`);
@@ -249,6 +285,16 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
 
   const elapsedSeconds = (sample.tEnd - sample.tFirst) / 1000;
 
+  const downloadMbps = throughputMbps(sample.bytes, elapsedSeconds);
+  const downloadPartial: SpeedTestPartial = {
+    downloadMbps,
+    bytes: sample.bytes,
+    elapsedSeconds,
+    colo: session.colo,
+    regionLabel: session.regionLabel,
+    testsRemainingToday: session.limits.testsRemainingToday,
+  };
+
   hooks.onProgress?.({ phase: "upload", bytes: 0, mbps: null });
   const uploadMax = Math.min(session.limits.uploadMaxBytes || UPLOAD_MAX_BYTES, UPLOAD_MAX_BYTES);
   const requestMax = Math.min(
@@ -257,7 +303,10 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
   );
   const scratch = new Uint8Array(requestMax);
 
-  async function postUp(bytes: number): Promise<{ t0: number; tEnd: number }> {
+  async function postUp(
+    bytes: number,
+    extra?: AbortSignal,
+  ): Promise<{ t0: number; tEnd: number } | "aborted"> {
     const t0 = now();
     let response: Response;
     try {
@@ -268,11 +317,20 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
           "Content-Type": "application/octet-stream",
         },
         body: scratch.subarray(0, bytes),
-        signal: hooks.signal,
+        signal: mergeSignals(hooks.signal, extra),
         cache: "no-store",
       });
     } catch (error) {
-      if (error instanceof MeasurementError || (error instanceof DOMException && error.name === "AbortError")) {
+      if (isAbortError(error)) {
+        if (hooks.signal?.aborted) {
+          throw error;
+        }
+        if (extra?.aborted) {
+          return "aborted";
+        }
+        throw error;
+      }
+      if (error instanceof MeasurementError) {
         throw error;
       }
       throw new MeasurementError("blocked", "The measurement host is blocked. Try again later.");
@@ -284,90 +342,128 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
     return { t0, tEnd };
   }
 
-  const uploadStarted = now();
-  await postUp(Math.min(WARMUP_UPLOAD_BYTES, requestMax));
-
   let uploadBytes = 0;
   let uploadT0: number | null = null;
   let uploadTEnd: number | null = null;
-  const uploadPhaseMax = session.limits.phaseMaxMs || PHASE_MAX_MS;
+  let uploadElapsedSeconds = 0;
+  let uploadMbps: number | null = null;
 
-  while (uploadBytes < uploadMax) {
-    if (now() - uploadStarted > CLIENT_PHASE_TIMEOUT_MS) {
+  try {
+    const uploadStarted = now();
+    await postUp(Math.min(WARMUP_UPLOAD_BYTES, requestMax));
+
+    const uploadPhaseMax = session.limits.phaseMaxMs || PHASE_MAX_MS;
+
+    while (uploadBytes < uploadMax) {
+      if (now() - uploadStarted > CLIENT_PHASE_TIMEOUT_MS) {
+        throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
+      }
+      if (uploadT0 !== null && now() - uploadT0 >= uploadPhaseMax) {
+        break;
+      }
+      const remainingMs = uploadT0 === null ? uploadPhaseMax : uploadPhaseMax - (now() - uploadT0);
+      if (remainingMs <= 0) {
+        break;
+      }
+      const chunk = Math.min(requestMax, uploadMax - uploadBytes);
+      const phaseAbort = new AbortController();
+      const timer = setTimeout(() => phaseAbort.abort(), remainingMs);
+      let posted: { t0: number; tEnd: number } | "aborted";
+      try {
+        posted = await postUp(chunk, phaseAbort.signal);
+      } finally {
+        clearTimeout(timer);
+      }
+      if (posted === "aborted") {
+        break;
+      }
+      if (uploadT0 === null) {
+        uploadT0 = posted.t0;
+      }
+      uploadTEnd = posted.tEnd;
+      uploadBytes += chunk;
+      const uploadElapsed = (uploadTEnd - uploadT0) / 1000;
+      let mbps: number | null = null;
+      if (uploadElapsed >= 0.05 && uploadBytes > 0) {
+        try {
+          mbps = throughputMbps(uploadBytes, uploadElapsed);
+        } catch {
+          mbps = null;
+        }
+      }
+      hooks.onProgress?.({ phase: "upload", bytes: uploadBytes, mbps });
+    }
+
+    if (uploadT0 === null || uploadTEnd === null || uploadBytes <= 0) {
       throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
     }
-    if (uploadT0 !== null && now() - uploadT0 >= uploadPhaseMax) {
-      break;
-    }
-    const chunk = Math.min(requestMax, uploadMax - uploadBytes);
-    const posted = await postUp(chunk);
-    if (uploadT0 === null) {
-      uploadT0 = posted.t0;
-    }
-    uploadTEnd = posted.tEnd;
-    uploadBytes += chunk;
-    const uploadElapsed = (uploadTEnd - uploadT0) / 1000;
-    let mbps: number | null = null;
-    if (uploadElapsed >= 0.05 && uploadBytes > 0) {
-      try {
-        mbps = throughputMbps(uploadBytes, uploadElapsed);
-      } catch {
-        mbps = null;
-      }
-    }
-    hooks.onProgress?.({ phase: "upload", bytes: uploadBytes, mbps });
+    uploadElapsedSeconds = (uploadTEnd - uploadT0) / 1000;
+    uploadMbps = throughputMbps(uploadBytes, uploadElapsedSeconds);
+  } catch (error) {
+    throw attachPartial(error, downloadPartial);
   }
 
-  if (uploadT0 === null || uploadTEnd === null || uploadBytes <= 0) {
-    throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
-  }
-  const uploadElapsedSeconds = (uploadTEnd - uploadT0) / 1000;
+  const uploadPartial: SpeedTestPartial = {
+    ...downloadPartial,
+    uploadMbps,
+    uploadBytes,
+    uploadElapsedSeconds,
+  };
 
   hooks.onProgress?.({ phase: "latency", bytes: 0, mbps: null });
   const pingStarted = now();
   const pingSamples: number[] = [];
-  for (let i = 0; i < PING_SAMPLES; i += 1) {
-    if (now() - pingStarted > CLIENT_PHASE_TIMEOUT_MS) {
-      throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
-    }
-    const pingUrl = measurementUrl(baseUrl, "/ping", { n: String(i) });
-    const t0 = now();
-    let pingResponse: Response;
-    try {
-      pingResponse = await fetchFn(pingUrl, {
-        headers: auth,
-        signal: hooks.signal,
-        cache: "no-store",
-      });
-    } catch (error) {
-      if (error instanceof MeasurementError || (error instanceof DOMException && error.name === "AbortError")) {
-        throw error;
+  try {
+    for (let i = 0; i < PING_SAMPLES; i += 1) {
+      if (now() - pingStarted > CLIENT_PHASE_TIMEOUT_MS) {
+        throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
       }
-      throw new MeasurementError("blocked", "The measurement host is blocked. Try again later.");
+      const pingUrl = measurementUrl(baseUrl, "/ping", { n: String(i) });
+      const t0 = now();
+      let pingResponse: Response;
+      try {
+        pingResponse = await fetchFn(pingUrl, {
+          headers: auth,
+          signal: hooks.signal,
+          cache: "no-store",
+        });
+      } catch (error) {
+        if (error instanceof MeasurementError || isAbortError(error)) {
+          throw error;
+        }
+        throw new MeasurementError("blocked", "The measurement host is blocked. Try again later.");
+      }
+      const t1 = now();
+      if (!pingResponse.ok) {
+        throw await errorFromResponse(pingResponse);
+      }
+      try {
+        await pingResponse.arrayBuffer();
+      } catch {
+        // 204 bodies may already be empty.
+      }
+      const rtt = pingRttMs(pingUrl, t1 - t0, hooks.resourceTiming);
+      if (rtt !== null) {
+        pingSamples.push(rtt);
+      }
     }
-    const t1 = now();
-    if (!pingResponse.ok) {
-      throw await errorFromResponse(pingResponse);
-    }
-    try {
-      await pingResponse.arrayBuffer();
-    } catch {
-      // 204 bodies may already be empty.
-    }
-    const rtt = pingRttMs(pingUrl, t1 - t0, hooks.resourceTiming);
-    if (rtt !== null) {
-      pingSamples.push(rtt);
-    }
+  } catch (error) {
+    throw attachPartial(error, uploadPartial);
   }
 
   const scored = pingSamples.slice(1);
   if (scored.length === 0) {
-    throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
+    throw new MeasurementError(
+      "timeout",
+      "The test timed out. Check your connection and try Start again.",
+      undefined,
+      uploadPartial,
+    );
   }
 
   return {
-    downloadMbps: throughputMbps(sample.bytes, elapsedSeconds),
-    uploadMbps: throughputMbps(uploadBytes, uploadElapsedSeconds),
+    downloadMbps,
+    uploadMbps,
     bytes: sample.bytes,
     uploadBytes,
     elapsedSeconds,

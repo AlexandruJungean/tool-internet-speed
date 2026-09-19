@@ -28,8 +28,12 @@ Idle hint: download · upload · ping · one Cloudflare edge
 A new Start replaces the previous result. Do not silently average.
 
 After a result, keep the 25 MiB / 1 MiB upload / one-edge / not-certified
-caveat visible. Show jitter under latency only when at least two scored ping
-samples exist.
+caveat visible. Show how many tests remain today from
+`limits.testsRemainingToday`. Show jitter under latency only when at least
+two scored ping samples exist.
+
+If upload or ping fails after a scored download, keep the download number
+(and upload, if it scored) next to the error. Do not wipe a finished phase.
 
 ## Mobile and keyboard
 
