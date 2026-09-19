@@ -58,6 +58,7 @@ export class MemoryRateLimit implements RateLimiter {
 
 export class MemoryAssets {
   fail = false;
+  honorRange = true;
 
   async fetch(input: RequestInfo | URL): Promise<Response> {
     if (this.fail) {
@@ -69,9 +70,15 @@ export class MemoryAssets {
     const start = match ? Number(match[1]) : 0;
     const end = match ? Number(match[2]) : 1023;
     const length = end - start + 1;
-    return new Response(new Uint8Array(length), {
-      status: range ? 206 : 200,
-      headers: { "Content-Length": String(length) },
+    if (this.honorRange && match) {
+      return new Response(new Uint8Array(length), {
+        status: 206,
+        headers: { "Content-Length": String(length) },
+      });
+    }
+    return new Response(new Uint8Array(64), {
+      status: 200,
+      headers: { "Content-Length": "64" },
     });
   }
 }

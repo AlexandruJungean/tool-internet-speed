@@ -76,7 +76,7 @@ Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 |---|---|
 | `npm run lint` | pass |
 | `npm run typecheck` | pass |
-| `npm test` | 16 files, 61 tests pass |
+| `npm test` | 16 files, 64 tests pass |
 | `npm run test:e2e` | 12 passed |
 | `npm run build` | pass |
 
@@ -84,9 +84,9 @@ Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
 1. `npm run worker:deploy` so live Worker matches this repo: `/up`,
    `DAILY_TESTS_PER_IP=50`, session TTL 90 s, Timing-Allow-Origin, Netlify
-   CORS, KV `rl:v2` slots, incompressible `payload.bin`. Confirm
-   `POST /up` without a session is **401** (not 404), then update this file
-   with the new Worker version id.
+   CORS, KV `rl:v2` slots, incompressible `payload.bin`, `limitBytes` only
+   as a warmup fallback. Confirm `POST /up` without a session is **401**
+   (not 404), then update this file with the new Worker version id.
 2. Merge https://github.com/AlexandruJungean/alexandru-jungean-website/pull/8
    so the **Open** row is live on `alexjungean.com/tools`.
 3. Do not move `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` stays postponed.

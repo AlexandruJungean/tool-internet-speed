@@ -6,9 +6,8 @@ export {
   SESSION_TTL_MS,
   UPLOAD_MAX_BYTES,
   UPLOAD_REQUEST_MAX_BYTES,
+  WARMUP_DOWNLOAD_BYTES,
 } from "../../shared/measurement-caps";
-
-export const WARMUP_DOWNLOAD_BYTES = 256 * 1024;
 export const WARMUP_UPLOAD_BYTES = 64 * 1024;
 export const PING_SAMPLES = 7;
 

@@ -5,6 +5,7 @@ export {
   SESSION_TTL_MS,
   UPLOAD_MAX_BYTES,
   UPLOAD_REQUEST_MAX_BYTES,
+  WARMUP_DOWNLOAD_BYTES,
 } from "../../shared/measurement-caps";
 
 export const DAILY_TESTS_PER_IP = 5;

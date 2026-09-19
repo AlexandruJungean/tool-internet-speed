@@ -99,7 +99,9 @@ Do not store throughput next to the token, the IP, or the hash.
   cannot inflate Mbps.
   Static-asset requests do not spend the 10 ms Free CPU budget. The Worker
   only verifies the session, then `ASSETS.fetch()` (Range when `N` is below
-  the file size). Do not generate or copy tens of mebibytes in JavaScript.
+  the file size). If the asset returns `206`, pass the body through. JS
+  `limitBytes` is only a fallback for warmup-sized `N` when Range is ignored.
+  A large `N` without `206` is `503` — do not copy tens of mebibytes.
 - Stop at `N`. The client aborts at the time cap.
 - Direct `GET /payload.bin` is `404`.
 
@@ -284,7 +286,7 @@ Do not increment the daily count for warmup-only traffic or for `/health`.
 |---|---|
 | `429` daily | `rate-limited` — try tomorrow |
 | `429` burst | `rate-limited` — wait and retry Start |
-| `401` / expired session | restart Start (new session) |
+| `401` / expired session | restart Start (new session). Do not auto-retry `/session`. |
 | Abort / `CLIENT_PHASE_TIMEOUT_MS` | `error` — timeout |
 | Failed CORS / blocked Worker / 1102 | `error` — blocked |
 | KV/`503` | `error` — cap check failed (same as fail closed) |

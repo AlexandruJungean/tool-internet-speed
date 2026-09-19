@@ -41,7 +41,7 @@ function timedDownloadNow() {
     now: () => {
       if (measuring) {
         measureTick += 1;
-        return measureTick <= 2 ? 0 : 1000;
+        return measureTick <= 3 ? 0 : 1000;
       }
       return performance.now();
     },
@@ -90,7 +90,7 @@ describe("runSpeedTest", () => {
       now: () => {
         if (measuring) {
           measureTick += 1;
-          return measureTick <= 2 ? 0 : 1000;
+          return measureTick <= 3 ? 0 : 1000;
         }
         idle += 200;
         return idle;
@@ -185,47 +185,55 @@ describe("runSpeedTest", () => {
     ).rejects.toMatchObject({ kind: "timeout" });
   });
 
-  it("retries once after a 401 and then succeeds", async () => {
+  it("does not retry after a 401", async () => {
     let sessions = 0;
-    const fetchFn = mockHost(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/session")) {
         sessions += 1;
         return new Response(JSON.stringify(sessionJson()), { status: 200 });
       }
+      return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
+    });
+
+    await expect(
+      runSpeedTest("https://speed-measure.example", { fetch: fetchFn as typeof fetch }),
+    ).rejects.toMatchObject({ kind: "expired" });
+    expect(sessions).toBe(1);
+  });
+
+  it("starts the download clock after the first chunk arrives", async () => {
+    const delayMs = 80;
+    const fetchFn = mockHost(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(sessionJson()), { status: 200 });
+      }
       if (url.includes("/ping")) {
         return new Response(null, { status: 204 });
       }
-      if (sessions === 1 && init?.headers && "Authorization" in (init.headers as Record<string, string>)) {
-        return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
+      if (url.includes("bytes=262144")) {
+        return new Response(streamOf(262144), { status: 200 });
       }
-      return new Response(streamOf(1_250_000), { status: 200 });
+      return new Response(
+        new ReadableStream({
+          async start(controller) {
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+            controller.enqueue(new Uint8Array(12_500_000));
+            controller.close();
+          },
+        }),
+        { status: 200 },
+      );
     });
 
-    let measuring = false;
-    let measureTick = 0;
-    let idle = 10_000;
     const result = await runSpeedTest("https://speed-measure.example", {
-      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        if (url.includes("/down") && sessions >= 2 && !url.includes("bytes=262144")) {
-          measuring = true;
-        } else if (url.includes("/up") || url.includes("/ping")) {
-          measuring = false;
-        }
-        return fetchFn(input, init);
-      }) as typeof fetch,
-      now: () => {
-        if (measuring) {
-          measureTick += 1;
-          return measureTick <= 2 ? 0 : 1000;
-        }
-        idle += 200;
-        return idle;
-      },
+      fetch: fetchFn as typeof fetch,
+      resourceTiming: () => ({ requestStart: 0, responseStart: 12 }),
     });
-    expect(result.downloadMbps).toBe(10);
-    expect(sessions).toBe(2);
+
+    expect(result.bytes).toBe(12_500_000);
+    expect(result.elapsedSeconds).toBeLessThan(delayMs / 1000);
   });
 
   it("scores latency from resource timing after discarding the first ping", async () => {
@@ -287,7 +295,7 @@ describe("runSpeedTest", () => {
         now: () => {
           if (measuring) {
             measureTick += 1;
-            return measureTick <= 2 ? 0 : 1000;
+            return measureTick <= 3 ? 0 : 1000;
           }
           idle += 200;
           return idle;

@@ -1,4 +1,4 @@
-import { DOWNLOAD_MAX_BYTES } from "./constants";
+import { DOWNLOAD_MAX_BYTES, WARMUP_DOWNLOAD_BYTES } from "./constants";
 import { unavailableResponse } from "./rate-limit";
 import type { Env } from "./types";
 
@@ -27,7 +27,7 @@ function downloadHeaders(totalBytes: number): Headers {
   });
 }
 
-/** Cap a stream in JS only when N is below the static file (warmup). Full-file /down must not copy bytes. */
+/** JS copy only as a last resort for small warmup bodies when Range is ignored. */
 export function limitBytes(source: ReadableStream<Uint8Array>, max: number): ReadableStream<Uint8Array> {
   const reader = source.getReader();
   let sent = 0;
@@ -82,6 +82,18 @@ export async function downloadFromAsset(env: Env, bytes: number): Promise<Respon
     return unavailableResponse();
   }
 
-  const body = bytes < DOWNLOAD_MAX_BYTES ? limitBytes(asset.body, bytes) : asset.body;
-  return new Response(body, { status: 200, headers: downloadHeaders(bytes) });
+  const ranged = asset.status === 206;
+  if (bytes < DOWNLOAD_MAX_BYTES && !ranged) {
+    if (bytes > WARMUP_DOWNLOAD_BYTES) {
+      try {
+        await asset.body.cancel();
+      } catch {
+        // Best effort; do not copy tens of MiB in JS on Free.
+      }
+      return unavailableResponse();
+    }
+    return new Response(limitBytes(asset.body, bytes), { status: 200, headers: downloadHeaders(bytes) });
+  }
+
+  return new Response(asset.body, { status: 200, headers: downloadHeaders(bytes) });
 }

@@ -165,13 +165,14 @@ async function readDownloadStream(
       if (!value) {
         continue;
       }
+      const arrived = options.now();
       if (tFirst === null) {
-        tFirst = current;
+        tFirst = arrived;
       }
       bytes += value.byteLength;
-      const elapsedSeconds = (current - tFirst) / 1000;
+      const elapsedSeconds = (arrived - tFirst) / 1000;
       options.onChunk?.(bytes, elapsedSeconds);
-      if (options.phaseMaxMs !== null && current - tFirst >= options.phaseMaxMs) {
+      if (options.phaseMaxMs !== null && arrived - tFirst >= options.phaseMaxMs) {
         break;
       }
     }
@@ -479,12 +480,5 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
 }
 
 export async function runSpeedTest(baseUrl: string, hooks: SpeedTestHooks = {}): Promise<SpeedTestResult> {
-  try {
-    return await runOnce(baseUrl, hooks);
-  } catch (error) {
-    if (error instanceof MeasurementError && error.kind === "expired") {
-      return await runOnce(baseUrl, hooks);
-    }
-    throw error;
-  }
+  return runOnce(baseUrl, hooks);
 }

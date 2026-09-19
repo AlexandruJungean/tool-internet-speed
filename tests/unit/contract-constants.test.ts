@@ -6,6 +6,7 @@ import {
   SESSION_TTL_MS,
   UPLOAD_MAX_BYTES,
   UPLOAD_REQUEST_MAX_BYTES,
+  WARMUP_DOWNLOAD_BYTES,
 } from "@/lib/contract";
 import {
   DOWNLOAD_MAX_BYTES as workerDownloadMax,
@@ -13,6 +14,7 @@ import {
   SESSION_TTL_MS as workerSessionTtl,
   UPLOAD_MAX_BYTES as workerUploadMax,
   UPLOAD_REQUEST_MAX_BYTES as workerUploadRequestMax,
+  WARMUP_DOWNLOAD_BYTES as workerWarmupDownload,
 } from "../../worker/src/constants";
 
 describe("shared measurement caps", () => {
@@ -22,6 +24,7 @@ describe("shared measurement caps", () => {
     expect(UPLOAD_MAX_BYTES).toBe(workerUploadMax);
     expect(UPLOAD_REQUEST_MAX_BYTES).toBe(workerUploadRequestMax);
     expect(SESSION_TTL_MS).toBe(workerSessionTtl);
+    expect(WARMUP_DOWNLOAD_BYTES).toBe(workerWarmupDownload);
     expect(DOWNLOAD_MAX_BYTES).toBe(25 * 1024 * 1024);
     expect(UPLOAD_REQUEST_MAX_BYTES).toBe(1 * 1024 * 1024);
   });
