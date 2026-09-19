@@ -6,6 +6,7 @@
 | Preview | Netlify Deploy Preview / draft URL |
 | Default host | `https://speed-alexjungean.netlify.app` |
 | Production | `https://speed.alexjungean.com` |
+| Measurement (now) | `https://speed-measure.alexandrujungean.workers.dev` |
 
 Netlify site: `speed-alexjungean` (`d83091cf-ae85-453a-8c5e-1bb0f66b819d`).
 Admin: <https://app.netlify.com/projects/speed-alexjungean>
@@ -29,10 +30,12 @@ not connected yet (same as the other static suite tools).
 `alexjungean.com` is a Netlify DNS zone. `speed.alexjungean.com` is a managed
 NETLIFY record → `speed-alexjungean.netlify.app`. HTTP 301s to HTTPS.
 
-Measurement host DNS is separate: planned Worker custom domain
-`speed-measure.alexjungean.com`. Needs its own approval. Where to click
-(Netlify vs Cloudflare vs Google): [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
-Contract: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
+Measurement host is Worker `speed-measure` at
+`https://speed-measure.alexandrujungean.workers.dev` (Hello World). Vanity
+`speed-measure.alexjungean.com` is postponed — Cloudflare Add a site rejects
+subdomains; do not onboard `alexjungean.com`. Clicks:
+[CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). Contract:
+[MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
 ## Search Console
 

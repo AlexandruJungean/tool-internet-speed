@@ -1,7 +1,14 @@
 # Cloudflare setup
 
-Do this only after the measurement host is approved. The UI stays on Netlify.
-Do not add zone `alexjungean.com` and do not change that domain’s nameservers.
+**Done:** Worker `speed-measure` (Hello World, Access off), KV
+`speed-measure-rl` bound as `RL`, secrets `RATE_LIMIT_SALT` and
+`SESSION_HMAC_KEY`. Origin:
+`https://speed-measure.alexandrujungean.workers.dev`.
+
+**Not done:** Workers Paid (needed before real `/down`), vanity hostname.
+
+The UI stays on Netlify. Do not add zone `alexjungean.com` and do not change
+that domain’s nameservers. Steps below are the record of how we got here.
 
 Dashboard: [dash.cloudflare.com](https://dash.cloudflare.com). Left sidebar is
 **Workers & Pages** (sometimes under **Compute**).

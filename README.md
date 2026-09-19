@@ -4,10 +4,11 @@ A planned public browser speed test: download, upload, and latency from one
 Start action. It is a Jungean Tool, not an Ookla clone and not a certified
 ISP lab result.
 
-**Planned URL:** <https://speed.alexjungean.com>
+**Production UI:** <https://speed.alexjungean.com>
+**Measurement host:** <https://speed-measure.alexandrujungean.workers.dev>
 **Local WSL path:** `~/projects/tool-internet-speed`
 **GitHub:** `https://github.com/AlexandruJungean/tool-internet-speed.git`
-**Status:** Phase 0.5 shared chrome is in the repo; measurement host is not provisioned
+**Status:** Phase 0.5 live; Worker is Hello World; Phase 1 is next
 
 > Start a test. See download, upload, and ping.
 
@@ -35,8 +36,8 @@ ISP lab result.
 ## Stack
 
 Next.js App Router, TypeScript, Tailwind CSS, Netlify for the UI. Measurement
-host is a Cloudflare Worker per `docs/MEASUREMENT-CONTRACT.md` and needs
-explicit approval before provisioning. Git origin stays HTTPS.
+host is Cloudflare Worker `speed-measure` per
+`docs/MEASUREMENT-CONTRACT.md`. Git origin stays HTTPS.
 
 ## Read first
 
@@ -55,6 +56,7 @@ explicit approval before provisioning. Git origin stays HTTPS.
 13. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 14. [docs/ROADMAP.md](docs/ROADMAP.md)
 15. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md)
+16. [docs/CLOUDFLARE-SETUP.md](docs/CLOUDFLARE-SETUP.md)
 
 ```bash
 cd ~/projects/tool-internet-speed
@@ -66,6 +68,6 @@ Local UI: <http://localhost:3000>
 
 Required scripts: `lint`, `typecheck`, `test`, `test:e2e`, `build`.
 
-Phase 0.5 chrome is in the repo. Phase 1 (Start + download-only) waits for an
-approved measurement host. Do not create the Worker, KV, or
-`speed-measure` DNS until that approval exists.
+Phase 0.5 is live. Phase 1: Start + download-only against the `workers.dev`
+Worker. Copy `START-PROMPT.md` into a new conversation. Do not move
+`alexjungean.com` nameservers.

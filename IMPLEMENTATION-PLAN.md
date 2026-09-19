@@ -2,7 +2,7 @@
 
 **Repository:** `tool-internet-speed`
 **Production domain:** `https://speed.alexjungean.com`
-**Status:** Phase 0.5 chrome live on Netlify; measurement host not approved
+**Status:** Phase 0.5 live; Phase 1 next (Start + download on `workers.dev`)
 **Updated:** 2026-09-19
 
 ## 1. Product decision
@@ -33,8 +33,8 @@ category; their code, brand, and UI are not sources.
 
 - `/` — Start + live results
 - `/privacy`, `/terms`, `/cookies`, `/legal`
-- Measurement endpoints live on the approved measurement host, not as an
-  open proxy
+- Measurement endpoints live on
+  `https://speed-measure.alexandrujungean.workers.dev`, not as an open proxy
 
 ## 5. Technical boundaries
 
@@ -42,7 +42,9 @@ category; their code, brand, and UI are not sources.
 - Phase 0 picked **Cloudflare Worker** (option 1). Caps, Mbps math, HTTP RTT,
   rate limits, and cost are in [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md).
 - Options 2 (VPS) and 3 (download-only CDN) are rejected for MVP.
-- Do not provision Workers, DNS, KV, or paid egress without explicit approval.
+- Worker `speed-measure` exists (Hello World). Do not move
+  `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` is
+  postponed (`docs/CLOUDFLARE-SETUP.md`).
 - Never log full client IPs next to results in committed artifacts.
 
 ## 6. Phases
@@ -50,22 +52,25 @@ category; their code, brand, and UI are not sources.
 ### Phase 0
 
 Done on paper: [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md).
-Cloudflare Worker; 50 MiB / 8 s download, 25 MiB / 8 s upload, HTTP RTT,
-5 tests per hashed IP per UTC day, Workers Paid ~$5/mo list price. No
-Worker, DNS, or app scaffold until the host is approved.
+Numbers are locked. Worker Hello World is live; implement those numbers, do
+not reopen the host pick.
 
 ### Phase 0.5 — shared chrome
 
-Done: `SiteHeader`, `SiteFooter`, `.page-shell` (113.75rem), tokens, and fonts
-copied from `tool-compression`. Legal routes exist. See `docs/SHARED-SUITE.md`.
+Done and published at `https://speed.alexjungean.com`. See
+`docs/SHARED-SUITE.md` and `docs/CURRENT-STATE.md`.
 
-### Phase 1
+### Phase 1 — next
 
-UI + download-only measurement against the approved host. Honest numbers.
+Start + download-only against
+`https://speed-measure.alexandrujungean.workers.dev`. Replace Hello World
+with `/health`, `/session`, `/down` (and CORS). Honest numbers. Workers Paid
+before a real 50 MiB stream.
 
 ### Phase 2
 
-Upload + latency/jitter. Rate limits. Production domain after tests pass.
+Upload + latency/jitter. Rate-limit bindings in wrangler. Still no `/tools`
+row until Start is real.
 
 ## 7. Definition of done
 

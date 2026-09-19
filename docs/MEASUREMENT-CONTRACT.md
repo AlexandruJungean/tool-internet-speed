@@ -1,34 +1,40 @@
 # Measurement contract (Phase 0)
 
-**Status:** written; nothing provisioned  
+**Status:** numbers locked; Hello World Worker is live  
 **Picked host:** Cloudflare Worker (option 1)  
 **Updated:** 2026-09-19  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04
 
 This is the source of truth for payload sizes, duration caps, Mbps math,
 latency method, rate limits, and cost. Phase 1 must implement these numbers.
-Do not provision the Worker, DNS, KV, or paid egress until that is explicitly
-approved.
+Do not change them without a revision. Do not move `alexjungean.com`
+nameservers.
 
 ## 1. Host pick
 
 | Option | Decision | Why |
 |---|---|---|
-| **1. Cloudflare Worker** | **Pick** | Streams download, accepts upload, already matches suite DNS (Cloudflare CNAME for `speed`). List price is requests + CPU, not egress. |
+| **1. Cloudflare Worker** | **Pick** | Streams download, accepts upload. List price is requests + CPU, not egress. UI DNS stays on Netlify. |
 | 2. Small VPS | Rejected for MVP | Full control and a single named city, but you pay the box, patch it, terminate TLS, and eat egress after the host allotment. Revisit only if Cloudflare refuses the workload. |
 | 3. Download-only CDN file | Rejected | No upload. Fails the approved MVP. |
 
 UI stays on Netlify at `https://speed.alexjungean.com`. Bytes never run inside
 a Netlify Function.
 
-Planned measurement origin (not created):
+Current measurement origin:
+
+```text
+https://speed-measure.alexandrujungean.workers.dev
+```
+
+Planned vanity (postponed — Cloudflare Add a site accepts only an apex):
 
 ```text
 https://speed-measure.alexjungean.com
 ```
 
-Use a Worker custom domain on `alexjungean.com`. Do not nest
-`measure.speed.alexjungean.com` under the Netlify `speed` CNAME.
+Do not nest `measure.speed.alexjungean.com` under the Netlify `speed` record.
+Do not connect zone `alexjungean.com` to Cloudflare.
 
 The Worker is one host. Anycast serves the nearest Cloudflare colo. Label
 results with `request.cf.colo` when present, otherwise “this Cloudflare
@@ -303,14 +309,18 @@ Worst-case payload per allowed test: 50 MiB down + 25 MiB up. At the daily
 cap that is **375 MiB / IP / day**. Dollars stay $5 until request or KV
 overage; the byte caps are what keep a single IP from streaming all day.
 
-### What this approval is asking for (later)
+### What is already on the account vs later
 
-Not now:
+Already: Worker `speed-measure` (Hello World), KV `speed-measure-rl` (bind
+`RL`), secrets `RATE_LIMIT_SALT` and `SESSION_HMAC_KEY` in the dashboard.
+See [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
 
-1. Workers Paid on the account (if it is not already on).
-2. One Worker + one KV namespace + Rate Limiting bindings.
-3. DNS: Worker custom domain `speed-measure.alexjungean.com`.
-4. Secrets in the Worker dashboard only: `RATE_LIMIT_SALT`, session HMAC key.
+Still needed before a real `/down`:
+
+1. Workers Paid if the account is still on Free (10 ms CPU).
+2. Replace Hello World with the contract routes. Rate Limiting bindings go
+   in wrangler, not the dashboard.
+3. Vanity `speed-measure.alexjungean.com` stays postponed.
 
 No Netlify throughput, no second region, no paid origin egress.
 
@@ -323,6 +333,6 @@ No Netlify throughput, no second region, no paid origin egress.
 
 ## 9. Out of this contract
 
-Application chrome, Next.js scaffold, Netlify site, and listing on
-`alexjungean.com/tools` are later phases. See
+Listing on `alexjungean.com/tools` waits until Start is live. Chrome and
+the Netlify UI already exist. See
 [IMPLEMENTATION-PLAN.md](../IMPLEMENTATION-PLAN.md).

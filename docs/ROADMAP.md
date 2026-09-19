@@ -6,15 +6,18 @@
 - [x] WSL folder `~/projects/tool-internet-speed`
 - [x] Planning docs and URL-first UX contract
 - [x] Phase 0 measurement contract + cost note
-- [x] Phase 0.5 shared chrome from `tool-compression`
-- [ ] Phase 1 application scaffold
+- [x] Phase 0.5 shared chrome from `tool-compression` (live)
+- [x] Worker Hello World `https://speed-measure.alexandrujungean.workers.dev`
+- [ ] Phase 1 Start + download-only
 
 ## Next
 
-- [ ] Approved measurement host (`speed-measure.alexjungean.com` Worker)
+- [ ] Replace Hello World with contract routes (`/session`, `/down`, …)
+- [ ] Workers Paid before a real 50 MiB `/down` (Free = 10 ms CPU)
 - [ ] Download + upload + latency UI
 - [ ] Rate limits (KV daily + binding burst, per contract)
 - [x] `speed.alexjungean.com`
+- [ ] Vanity `speed-measure.alexjungean.com` (postponed; do not move apex NS)
 - [ ] List on alexjungean.com/tools as **Open** (only when live)
 
 ## Later
