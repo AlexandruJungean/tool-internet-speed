@@ -162,7 +162,7 @@ origin, never `*`. No cookies.
 | `PING_SAMPLES` | `5` | First sample discarded (warmup). Median of the remaining 4. |
 | `SESSION_TTL_MS` | `90_000` | Covers 4 × `CLIENT_PHASE_TIMEOUT_MS` (80 s) plus 10 s slack. |
 | `CLIENT_PHASE_TIMEOUT_MS` | `20_000` | Error if a phase has not finished. |
-| `DAILY_TESTS_PER_IP` | default `5`; live Worker var may be higher | UTC day. Fail closed. Worker env `DAILY_TESTS_PER_IP` (wrangler `vars`). Netlify env does not apply. |
+| `DAILY_TESTS_PER_IP` | `5` (Worker var may be **1–5**, never higher) | UTC day. Fail closed. Worker env `DAILY_TESTS_PER_IP` (wrangler `vars`). Above 5, missing, or junk → 5. Do not raise to appear generous. Netlify env does not apply. |
 | `PARALLEL_STREAMS` | `1` | One download stream, sequential uploads. |
 
 A complete **Free** Start uses one session and this order:
@@ -277,7 +277,7 @@ store Mbps/ms next to `ipHash`.
 
 | Layer | Mechanism | Rule |
 |---|---|---|
-| Daily tests | Workers KV | One key per IP per UTC day: `rl:{YYYY-MM-DD}:{ipHash}`. GET the integer, increment, PUT. Max **5** successful `/session` per UTC day (Worker var may be higher). No `list`. A race may overshoot by 1 (last write wins). `expirationTtl` 172800. |
+| Daily tests | Workers KV | One key per IP per UTC day: `rl:{YYYY-MM-DD}:{ipHash}`. GET the integer, increment, PUT. Max **5** successful `/session` per UTC day. Worker var may be 1–5; above 5 is ignored. Do not raise to appear generous (Usage → Upgrade). No `list`. A race may overshoot by 1 (last write wins). `expirationTtl` 172800. |
 | Burst sessions | Rate Limiting binding `SESSION_RL` | **2** `limit()` per **60 s** per `ipHash` on `/session`. Only Rate Limiting binding. |
 | Bytes / time | constants in §3 | Enforced even when the session burst allows `/session`. |
 
@@ -341,9 +341,11 @@ Worst case **58**. OPTIONS and `/health` extra.
 | Uncapped abuse | unbounded | can hit 100k requests/day | hits 1,000 writes/day | fail closed; no Paid bill |
 
 Worst-case payload per allowed UI test: **53 MiB down** (3 + 25 + 25) **+
-48 MiB up**. At the default daily cap of 5 that is **265 MiB down + 240 MiB
-up / IP / day**. Direct fetches of a leaked asset path are the residual
-abuse case — hence the 404 on `/payload.bin`.
+48 MiB up**. At the daily cap of 5 that is **265 MiB down + 240 MiB
+up / IP / day**. A cap of 50 would be 10× that and 10× the KV writes per
+IP — do not raise `DAILY_TESTS_PER_IP` to appear generous. Direct fetches
+of a leaked asset path are the residual abuse case — hence the 404 on
+`/payload.bin`.
 
 ### What is already on the account vs later
 

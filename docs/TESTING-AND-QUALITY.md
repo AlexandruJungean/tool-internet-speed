@@ -12,7 +12,7 @@ Do not put `worker:smoke` in CI.
   §4 (`12_500_000` bytes / 1 s = 100 Mbps).
 - Rate-limit behavior (default 5th `/session` in a UTC day → 429; KV get/put
   failure → 503; one key `rl:{day}:{ipHash}`; Worker var `DAILY_TESTS_PER_IP`
-  overrides the default).
+  may lower the default to 1–5; values above 5 are ignored).
   Worker tests in `tests/unit/worker-*.test.ts` cover this without a live host.
 - `/down` and `/up` require a session; `/payload.bin` is 404; `/up` over 1 MiB is 413.
 - Start keyboard activation and result replacement

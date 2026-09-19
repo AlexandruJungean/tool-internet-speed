@@ -2,8 +2,8 @@
 
 **Date:** 2026-09-19  
 **Stage:** Live on **Workers Free**. Production UI is the latest export
-(download + upload + ping + OG). Worker is `e62eb48c` (`SESSION_RL` only).
-Do not add Workers Paid.
+(download + upload + ping + OG). Worker is `f428435d` (`SESSION_RL` only,
+`DAILY_TESTS_PER_IP=5`). Do not add Workers Paid.
 
 Numbers and rate limits: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 Do not recopy suite chrome. Do not delete legal pages.
@@ -24,7 +24,7 @@ Do not recopy suite chrome. Do not delete legal pages.
 | Git-triggered builds | connected (UI only; does not deploy the Worker) |
 | GitHub Actions | `.github/workflows/ci.yml` — gitleaks + quality/e2e; SHA-pinned; no deploy |
 | Measurement host | `https://speed-measure.alexandrujungean.workers.dev` — `/health` 204, `/session`, `/down`, `/up`, `/ping` live; `/payload.bin` 404 |
-| Worker version | `e62eb48c-08fd-4c00-a7c2-c136d7d79a7f` (2026-09-19T14:53:13Z) |
+| Worker version | `f428435d-3c25-4e98-917b-1eec5d9665a1` (2026-09-19; `DAILY_TESTS_PER_IP=5`) |
 | Worker / KV / secrets | `speed-measure` / `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) as `RL` / `RATE_LIMIT_SALT` + `SESSION_HMAC_KEY` |
 | Workers plan | **Free**. Do not upgrade to Paid. |
 | Vanity measure host | postponed |
@@ -37,8 +37,8 @@ Do not recopy suite chrome. Do not delete legal pages.
 |---|---|---|
 | Start UI | download · upload · ping + one OG PNG at `/opengraph-image`; 3 MiB + discarded 25 MiB warmup; upload 8 s / 48 MiB | live `6aae86eb`: 256 KiB warmup, one 25 MiB, 5 MiB upload; still has `/twitter-image` until next UI publish |
 | Ping samples | 5 (1 warmup + 4 scored) | live UI still 7 until next publish |
-| Worker `/down` `/up` `/ping` `/session` `/health` | yes | yes (`e62eb48c`) |
-| Daily KV | one key `rl:{day}:{ipHash}`, GET+PUT | same |
+| Worker `/down` `/up` `/ping` `/session` `/health` | yes | yes (`f428435d`) |
+| Daily KV | one key `rl:{day}:{ipHash}`, GET+PUT, cap **5** | same (`DAILY_TESTS_PER_IP=5`; was 50) |
 | Burst RL | `SESSION_RL` 2 / 60 s only | same |
 | Legal | v0.9, upload described | published with the UI |
 | CSP `object-src` separator | yes (`netlify.toml`) | next UI publish |
@@ -69,7 +69,7 @@ Do not recopy suite chrome. Do not delete legal pages.
 - Upload: **1 MiB** per POST, **48 MiB** or **8 s**, sequential, stream-discard (10 ms CPU)
 - Latency: HTTP RTT, 5 samples, first discarded, median of the remaining 4
 - Rate limit: hashed-IP tests per UTC day, one KV key GET+PUT, fail closed.
-  Default 5; live Worker var `DAILY_TESTS_PER_IP=50`. Burst: `SESSION_RL` 2 / 60 s
+  **5** / IP / UTC day (`DAILY_TESTS_PER_IP`; 1–5 only, never 50). Burst: `SESSION_RL` 2 / 60 s
 - Cost: **$0**. Free = 100k Worker requests/day + 10 ms CPU + 1,000 KV writes/day.
   One Start ≈ 11 + scored `/up` posts (≤58)
 
@@ -88,11 +88,11 @@ Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
 ## Leftovers (operator)
 
-1. Next UI publish + Worker deploy together: 3 MiB + discarded 25 MiB download
-   warmup, upload until 8 s / 48 MiB, CSP `object-src` semicolon,
-   remaining-after-session copy, `PING_SAMPLES` 5, single `/opengraph-image`.
-   Live UI is still `6aae86eb` (old 5 MiB / 256 KiB warmup). Live Worker still
-   advertises `uploadMaxBytes` 5 MiB until redeploy.
+1. Next UI publish: 3 MiB + discarded 25 MiB download warmup, upload until
+   8 s / 48 MiB, CSP `object-src` semicolon, remaining-after-session copy,
+   `PING_SAMPLES` 5, single `/opengraph-image`. Live UI is still `6aae86eb`
+   (old 5 MiB / 256 KiB warmup). Live Worker `f428435d` already advertises
+   the new caps and `DAILY_TESTS_PER_IP=5`.
 2. Confirm the **Open** row on https://alexjungean.com/tools after that site’s
    deploy of merge `73f8134c`.
 3. After further Worker deploys: `npm run worker:smoke`.

@@ -25,10 +25,13 @@ describe("dailyCountKey", () => {
 });
 
 describe("parseDailyTestsPerIp", () => {
-  it("defaults to 5 and rejects junk", () => {
+  it("defaults to 5, allows 1–5, and rejects junk or generous values", () => {
     expect(parseDailyTestsPerIp(undefined)).toBe(5);
     expect(parseDailyTestsPerIp("")).toBe(5);
-    expect(parseDailyTestsPerIp("50")).toBe(50);
+    expect(parseDailyTestsPerIp("3")).toBe(3);
+    expect(parseDailyTestsPerIp("5")).toBe(5);
+    expect(parseDailyTestsPerIp("50")).toBe(5);
+    expect(parseDailyTestsPerIp("6")).toBe(5);
     expect(parseDailyTestsPerIp("0")).toBe(5);
     expect(parseDailyTestsPerIp("-1")).toBe(5);
     expect(parseDailyTestsPerIp("nope")).toBe(5);
@@ -57,14 +60,16 @@ describe("Worker rate limits", () => {
     expect(storedKey.split(":").length).toBe(3);
   });
 
-  it("honors DAILY_TESTS_PER_IP from the Worker env", async () => {
-    const env = testEnv({ dailyTestsPerIp: "50" });
-    for (let i = 0; i < 6; i += 1) {
+  it("honors a tighter DAILY_TESTS_PER_IP from the Worker env", async () => {
+    const env = testEnv({ dailyTestsPerIp: "3" });
+    for (let i = 0; i < 3; i += 1) {
       const response = await openSession(env);
       expect(response.status).toBe(200);
     }
+    const blocked = await openSession(env);
+    expect(blocked.status).toBe(429);
     expect(env.kv.store.size).toBe(1);
-    expect([...env.kv.store.values()]).toEqual(["6"]);
+    expect([...env.kv.store.values()]).toEqual(["3"]);
   });
 
   it("returns 503 and no token when KV get fails", async () => {

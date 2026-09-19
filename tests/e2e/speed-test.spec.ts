@@ -10,8 +10,9 @@ function sessionBody(colo: string) {
     regionLabel: `Cloudflare edge ${colo}`,
     limits: {
       downloadMaxBytes: 26214400,
-      uploadMaxBytes: 5242880,
-      uploadRequestMaxBytes: 1048576,
+      // Fixture only. Live caps are 48 MiB / 1 MiB — do not exercise those in CI.
+      uploadMaxBytes: 65_536,
+      uploadRequestMaxBytes: 65_536,
       phaseMaxMs: 8000,
       testsRemainingToday: 4,
     },
@@ -117,11 +118,13 @@ test("a second Start replaces the previous colo, it does not average", async ({ 
     });
   });
 
+  const start = page.getByRole("button", { name: "Start" });
   await page.goto("/");
-  await page.getByRole("button", { name: "Start" }).click();
+  await start.click();
   await expect(page.getByText(/for example IAD/)).toBeVisible();
   colo = "ORD";
-  await page.getByRole("button", { name: "Start" }).click();
+  await expect(start).toBeEnabled();
+  await start.click();
   await expect(page.getByText(/for example ORD/)).toBeVisible();
   await expect(page.getByText(/for example IAD/)).toHaveCount(0);
 });

@@ -38,8 +38,9 @@ Dashboard clicks: [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
 
 A public speed test is an egress amplifier. Free revision: 25 MiB static
 download / 8 s (plus 3 MiB + one discarded 25 MiB warmup), 1 MiB upload
-posts (48 MiB or 8 s), hashed-IP daily cap (default
-5; Worker var `DAILY_TESTS_PER_IP`), fail closed. No Workers Paid.
+posts (48 MiB or 8 s), hashed-IP daily cap
+(**5** / IP / UTC day; Worker var `DAILY_TESTS_PER_IP` may be 1–5, never
+higher), fail closed. No Workers Paid.
 See [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
 ## Independence

@@ -12,12 +12,12 @@ export {
 export const DAILY_TESTS_PER_IP = 5;
 export const KV_COUNT_TTL_SECONDS = 172_800;
 
-/** Worker var `DAILY_TESTS_PER_IP`. Invalid or missing → contract default 5. */
+/** Worker var `DAILY_TESTS_PER_IP`. Missing, invalid, or above 5 → contract default 5. */
 export function parseDailyTestsPerIp(raw: string | undefined): number {
   if (raw === undefined || raw === "") {
     return DAILY_TESTS_PER_IP;
   }
-  if (!/^[1-9]\d{0,3}$/.test(raw)) {
+  if (!/^[1-5]$/.test(raw)) {
     return DAILY_TESTS_PER_IP;
   }
   return Number(raw);
