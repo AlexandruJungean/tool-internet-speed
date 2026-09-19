@@ -66,4 +66,27 @@ describe("SpeedTest", () => {
       );
     });
   });
+
+  it("shows a blocked-host error", async () => {
+    const runTest = vi.fn().mockRejectedValue(new MeasurementError("blocked", "blocked"));
+    render(<SpeedTest measurementBaseUrl="https://speed-measure.example" runTest={runTest} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("speed-test-error")).toHaveTextContent(
+        "The measurement host is blocked. Try again later.",
+      );
+    });
+  });
+
+  it("shows a cap-check failure", async () => {
+    const runTest = vi.fn().mockRejectedValue(new MeasurementError("cap-check", "cap"));
+    render(<SpeedTest measurementBaseUrl="https://speed-measure.example" runTest={runTest} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("speed-test-error")).toHaveTextContent(
+        "The test cap could not be checked. Try again later.",
+      );
+    });
+  });
 });
+

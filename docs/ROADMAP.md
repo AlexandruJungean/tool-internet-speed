@@ -10,6 +10,7 @@
 - [x] Worker Hello World `https://speed-measure.alexandrujungean.workers.dev`
 - [x] Phase 1 Start + download-only live (`speed.alexjungean.com` + Worker `/down`)
 - [x] Phase 2 `/ping` + latency UI on Free
+- [x] 1200×630 Open Graph / Twitter card (`social-card.png` + `opengraph-image.tsx`)
 
 ## Next
 

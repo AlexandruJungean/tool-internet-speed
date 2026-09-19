@@ -26,7 +26,6 @@ Ask what to do next. Useful leftovers, only if I ask:
 
 - Search Console: Verify + submit `https://speed.alexjungean.com/sitemap.xml`
 - **Open** row on `alexjungean.com/tools`
-- 1200×630 `social-card.png` + `opengraph-image.tsx` (`docs/SEO-AND-CONTENT.md`)
 
 Do **not** implement `/up` unless I explicitly approve Workers Paid or a
 further shrink. Do not move `alexjungean.com` nameservers. Changes from

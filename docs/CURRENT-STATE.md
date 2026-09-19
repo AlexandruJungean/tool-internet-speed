@@ -9,7 +9,7 @@
 | Local path | `~/projects/tool-internet-speed` |
 | origin | `https://github.com/AlexandruJungean/tool-internet-speed.git` |
 | Suite chrome | copied from `tool-compression` |
-| App | Next.js 16 static export; homepage is `h1.sr-only` + Start + download + ping |
+| App | Next.js 16 static export; homepage is `h1.sr-only` + Start + download + ping; 1200×630 OG card |
 | Worker code | `worker/` — `/health`, `/session`, `/down`, `/ping`, CORS, KV daily cap |
 | Netlify site | `speed-alexjungean` (`d83091cf-ae85-453a-8c5e-1bb0f66b819d`) |
 | Production URL | `https://speed.alexjungean.com` |
@@ -55,6 +55,7 @@
 1. Search Console: **Verify** + submit `https://speed.alexjungean.com/sitemap.xml`.
 2. List on `alexjungean.com/tools` as **Open** when you want the public row.
 3. Do not move `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` stays postponed.
+4. Publish the UI again so production picks up the Open Graph card (local until then).
 
 Handoff for a new chat: copy `START-PROMPT.md`. Upload needs Paid or another
 shrink. Do not implement `/up` on Free.

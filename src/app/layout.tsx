@@ -3,10 +3,11 @@ import localFont from "next/font/local";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PRODUCT_NAME, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/env";
+import { OG_IMAGE, THEME_COLOR } from "@/lib/seo";
 import "./globals.css";
 
 export const viewport: Viewport = {
-  themeColor: "#222222",
+  themeColor: THEME_COLOR,
   colorScheme: "dark",
 };
 
@@ -59,11 +60,13 @@ export const metadata: Metadata = {
     siteName: PRODUCT_NAME,
     type: "website",
     locale: "en_US",
+    images: [OG_IMAGE],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
+    images: [OG_IMAGE.url],
   },
 };
 

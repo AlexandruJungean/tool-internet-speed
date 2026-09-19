@@ -58,12 +58,25 @@ async function mockMeasurement(page: Page, colo = "IAD", bytes = 125_000) {
 test("Start is the first useful control and keyboard-activates", async ({ page }) => {
   await mockMeasurement(page);
   await page.goto("/");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#222222");
   const start = page.getByRole("button", { name: "Start" });
   await expect(start).toBeVisible();
   await start.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Measured to the nearest Cloudflare edge/)).toBeVisible();
   await expect(page.getByText(/Mbps/).first()).toBeVisible();
+});
+
+test("Start stays above the fold at 360×800", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  await page.goto("/");
+  const start = page.getByRole("button", { name: "Start" });
+  await expect(start).toBeVisible();
+  const box = await start.boundingBox();
+  expect(box).not.toBeNull();
+  expect((box?.y ?? 800) + (box?.height ?? 800)).toBeLessThan(800);
+  await page.close();
 });
 
 test("a second Start replaces the previous colo, it does not average", async ({ page }) => {
@@ -132,5 +145,14 @@ test("daily cap shows an actionable rate-limited state", async ({ page }) => {
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.getByTestId("speed-test-error")).toHaveText(
     "Daily limit reached. Try again tomorrow.",
+  );
+});
+
+test("a blocked measurement host shows an actionable error", async ({ page }) => {
+  await page.route(`${measure}/**`, (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByTestId("speed-test-error")).toHaveText(
+    "The measurement host is blocked. Try again later.",
   );
 });
