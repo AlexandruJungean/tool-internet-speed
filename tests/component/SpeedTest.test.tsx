@@ -6,8 +6,11 @@ import type { DownloadTestResult } from "@/lib/run-download-test";
 
 const sample = (mbps: number, colo: string): DownloadTestResult => ({
   downloadMbps: mbps,
+  uploadMbps: 20,
   bytes: 12_500_000,
+  uploadBytes: 1_048_576,
   elapsedSeconds: 1,
+  uploadElapsedSeconds: 0.4,
   latencyMs: 12,
   jitterMs: 2,
   colo,
@@ -32,6 +35,7 @@ describe("SpeedTest", () => {
     await waitFor(() => {
       expect(screen.getByText("100.0")).toBeInTheDocument();
     });
+    expect(screen.getByText("20.0")).toBeInTheDocument();
     expect(screen.getByText(/for example IAD/)).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText(/jitter 2 ms/)).toBeInTheDocument();

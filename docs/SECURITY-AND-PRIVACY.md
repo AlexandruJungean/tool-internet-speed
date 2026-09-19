@@ -10,13 +10,13 @@
 ## Controls
 
 - Measurement host only serves/accepts test payloads, never arbitrary proxying
-- `/down` requires a session. Direct `GET /payload.bin` is 404
+- `/down` and `/up` require a session. Direct `GET /payload.bin` is 404
 - Rate limit by hashed IP (`HMAC-SHA256` + salt); cap duration and bytes
 - Daily count lives in Workers KV as the hash, never the raw IP
 - Do not log raw IPs in committed artifacts, analytics, or next to results
 - No third-party scripts that receive test samples without approval
 - Numbers and limits: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md)
-  (Free revision: 25 MiB static download)
+  (Free-only revision: 25 MiB static download, 1 MiB `/up`)
 
 ## Claims
 

@@ -2,32 +2,45 @@
 
 import { useId, useRef, useState } from "react";
 import { errorCopy, MeasurementError, type MeasurementErrorKind } from "@/lib/measurement-error";
-import { runDownloadOnly, type DownloadTestResult } from "@/lib/run-download-test";
+import { runSpeedTest, type DownloadTestResult } from "@/lib/run-download-test";
 import { formatMbps } from "@/lib/throughput";
 
 const startButtonClass =
   "min-h-11 rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-background-deep transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 type UiStatus = "idle" | "running" | "result" | "error" | "rate-limited";
+type RunningPhase = "download" | "upload" | "latency";
 
 type UiState = {
   status: UiStatus;
-  runningPhase?: "download" | "latency";
-  liveMbps: number | null;
+  runningPhase?: RunningPhase;
+  liveDownloadMbps: number | null;
+  liveUploadMbps: number | null;
   result: DownloadTestResult | null;
   errorKind: MeasurementErrorKind | null;
 };
 
 const idleState: UiState = {
   status: "idle",
-  liveMbps: null,
+  liveDownloadMbps: null,
+  liveUploadMbps: null,
   result: null,
   errorKind: null,
 };
 
 function caveatText(result: DownloadTestResult | null): string {
   const example = result?.colo ? result.colo : "IAD";
-  return `Measured to the nearest Cloudflare edge (for example ${example}) with a 25 MiB download. Fast links finish quickly and the number is noisier. Not a multi-server ISP lab and not a certified result.`;
+  return `Measured to the nearest Cloudflare edge (for example ${example}). 25 MiB download, 1 MiB upload posts (5 MiB cap). Fast links finish quickly and the numbers are noisier. Not a multi-server ISP lab and not a certified result.`;
+}
+
+function runningCopy(phase?: RunningPhase): string {
+  if (phase === "upload") {
+    return "Measuring upload…";
+  }
+  if (phase === "latency") {
+    return "Measuring latency…";
+  }
+  return "Measuring download…";
 }
 
 function metricValue(value: string, unit: string) {
@@ -41,10 +54,10 @@ function metricValue(value: string, unit: string) {
 
 export function SpeedTest({
   measurementBaseUrl,
-  runTest = runDownloadOnly,
+  runTest = runSpeedTest,
 }: {
   measurementBaseUrl: string;
-  runTest?: typeof runDownloadOnly;
+  runTest?: typeof runSpeedTest;
 }) {
   const hintId = useId();
   const runId = useRef(0);
@@ -55,7 +68,8 @@ export function SpeedTest({
     setState({
       status: "running",
       runningPhase: "download",
-      liveMbps: null,
+      liveDownloadMbps: null,
+      liveUploadMbps: null,
       result: null,
       errorKind: null,
     });
@@ -70,7 +84,14 @@ export function SpeedTest({
             setState((current) => ({
               ...current,
               runningPhase: "download",
-              liveMbps: progress.mbps,
+              liveDownloadMbps: progress.mbps,
+            }));
+          }
+          if (progress.phase === "upload") {
+            setState((current) => ({
+              ...current,
+              runningPhase: "upload",
+              liveUploadMbps: progress.mbps,
             }));
           }
           if (progress.phase === "latency") {
@@ -83,7 +104,8 @@ export function SpeedTest({
       }
       setState({
         status: "result",
-        liveMbps: null,
+        liveDownloadMbps: null,
+        liveUploadMbps: null,
         result,
         errorKind: null,
       });
@@ -97,7 +119,8 @@ export function SpeedTest({
       const kind = error instanceof MeasurementError ? error.kind : "invalid";
       setState({
         status: kind.startsWith("rate-limited") ? "rate-limited" : "error",
-        liveMbps: null,
+        liveDownloadMbps: null,
+        liveUploadMbps: null,
         result: null,
         errorKind: kind,
       });
@@ -109,8 +132,14 @@ export function SpeedTest({
   const downloadDisplay =
     state.status === "result" && state.result
       ? formatMbps(state.result.downloadMbps)
-      : running && state.liveMbps !== null
-        ? formatMbps(state.liveMbps)
+      : running && state.liveDownloadMbps !== null
+        ? formatMbps(state.liveDownloadMbps)
+        : "—";
+  const uploadDisplay =
+    state.status === "result" && state.result
+      ? formatMbps(state.result.uploadMbps)
+      : running && state.liveUploadMbps !== null
+        ? formatMbps(state.liveUploadMbps)
         : "—";
   const latencyDisplay =
     state.status === "result" && state.result ? String(state.result.latencyMs) : "—";
@@ -132,15 +161,11 @@ export function SpeedTest({
       </button>
 
       <p id={hintId} className="text-sm text-text-muted">
-        download · ping · 25 MiB · one Cloudflare edge
+        download · upload · ping · one Cloudflare edge
       </p>
 
       <div aria-live="polite" className="w-full space-y-4">
-        {running ? (
-          <p className="text-sm text-text-secondary">
-            {state.runningPhase === "latency" ? "Measuring latency…" : "Measuring download…"}
-          </p>
-        ) : null}
+        {running ? <p className="text-sm text-text-secondary">{runningCopy(state.runningPhase)}</p> : null}
 
         {showMetrics ? (
           <dl className="grid w-full gap-3 sm:grid-cols-3">
@@ -150,7 +175,7 @@ export function SpeedTest({
             </div>
             <div className="rounded-lg bg-white/[0.03] px-4 py-3">
               <dt className="text-xs text-text-muted">Upload</dt>
-              <dd className="mt-1">{metricValue("—", "Mbps")}</dd>
+              <dd className="mt-1">{metricValue(uploadDisplay, "Mbps")}</dd>
             </div>
             <div className="rounded-lg bg-white/[0.03] px-4 py-3">
               <dt className="text-xs text-text-muted">Latency</dt>

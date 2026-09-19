@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { MeasurementError } from "@/lib/measurement-error";
-import { runDownloadOnly } from "@/lib/run-download-test";
+import { runSpeedTest } from "@/lib/run-download-test";
 
 function sessionJson() {
   return {
@@ -10,7 +10,8 @@ function sessionJson() {
     regionLabel: "Cloudflare edge IAD",
     limits: {
       downloadMaxBytes: 12_500_000,
-      uploadMaxBytes: 26214400,
+      uploadMaxBytes: 1_048_576,
+      uploadRequestMaxBytes: 1_048_576,
       phaseMaxMs: 8_000,
       testsRemainingToday: 4,
     },
@@ -26,9 +27,19 @@ function streamOf(bytes: number): ReadableStream<Uint8Array> {
   });
 }
 
-describe("runDownloadOnly", () => {
+function mockHost(fetchFn: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes("/up")) {
+      return new Response(null, { status: 204 });
+    }
+    return fetchFn(input, init);
+  });
+}
+
+describe("runSpeedTest", () => {
   it("scores measurement bytes after discarding warmup", async () => {
-    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchFn = mockHost(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/session")) {
         return new Response(JSON.stringify(sessionJson()), { status: 200 });
@@ -44,30 +55,71 @@ describe("runDownloadOnly", () => {
 
     let measuring = false;
     let measureTick = 0;
-    const fetchWithFlag = vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      measuring = url.includes("/down") && !url.includes("bytes=262144");
-      return fetchFn(input);
-    });
-
-    const result = await runDownloadOnly("https://speed-measure.example", {
-      fetch: fetchWithFlag as typeof fetch,
-      now: () => {
-        if (!measuring) {
-          return 0;
+    let idle = 10_000;
+    const result = await runSpeedTest("https://speed-measure.example", {
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/down") && !url.includes("bytes=262144")) {
+          measuring = true;
+        } else if (url.includes("/up") || url.includes("/ping")) {
+          measuring = false;
         }
-        measureTick += 1;
-        return measureTick <= 2 ? 0 : 1000;
+        return fetchFn(input, init);
+      }) as typeof fetch,
+      now: () => {
+        if (measuring) {
+          measureTick += 1;
+          return measureTick <= 2 ? 0 : 1000;
+        }
+        idle += 200;
+        return idle;
       },
+      resourceTiming: () => ({ requestStart: 10, responseStart: 10 }),
     });
 
     expect(result.downloadMbps).toBe(100);
     expect(result.bytes).toBe(12_500_000);
     expect(result.elapsedSeconds).toBe(1);
+    expect(result.uploadBytes).toBe(1_048_576);
+    expect(result.uploadMbps).toBeCloseTo(41.94304);
     expect(result.regionLabel).toBe("Cloudflare edge IAD");
     expect(result.latencyMs).toBe(0);
     expect(result.jitterMs).toBe(0);
-    expect(fetchWithFlag).toHaveBeenCalledTimes(10);
+    expect(fetchFn).toHaveBeenCalledTimes(12);
+  });
+
+  it("scores a 1 MiB upload over one second as 8.388608 Mbps", async () => {
+    const fetchFn = mockHost(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/session")) {
+        return new Response(JSON.stringify(sessionJson()), { status: 200 });
+      }
+      if (url.includes("/ping")) {
+        return new Response(null, { status: 204 });
+      }
+      return new Response(streamOf(12_500_000), { status: 200 });
+    });
+
+    let uploadCalls = 0;
+    const result = await runSpeedTest("https://speed-measure.example", {
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes("/up")) {
+          uploadCalls += 1;
+        }
+        return fetchFn(input, init);
+      }) as typeof fetch,
+      now: (() => {
+        let t = 0;
+        return () => {
+          t += 1000;
+          return t;
+        };
+      })(),
+    });
+
+    expect(uploadCalls).toBe(2);
+    expect(result.uploadBytes).toBe(1_048_576);
+    expect(result.uploadMbps).toBeCloseTo(8.388608);
   });
 
   it("maps a daily 429 to rate-limited-daily", async () => {
@@ -79,7 +131,7 @@ describe("runDownloadOnly", () => {
     });
 
     await expect(
-      runDownloadOnly("https://speed-measure.example", { fetch: fetchFn as typeof fetch }),
+      runSpeedTest("https://speed-measure.example", { fetch: fetchFn as typeof fetch }),
     ).rejects.toMatchObject({ kind: "rate-limited-daily" } satisfies Partial<MeasurementError>);
   });
 
@@ -93,7 +145,7 @@ describe("runDownloadOnly", () => {
     });
 
     await expect(
-      runDownloadOnly("https://speed-measure.example", {
+      runSpeedTest("https://speed-measure.example", {
         fetch: fetchFn as typeof fetch,
         now: (() => {
           let t = 0;
@@ -108,7 +160,7 @@ describe("runDownloadOnly", () => {
 
   it("retries once after a 401 and then succeeds", async () => {
     let sessions = 0;
-    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchFn = mockHost(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes("/session")) {
         sessions += 1;
@@ -125,18 +177,24 @@ describe("runDownloadOnly", () => {
 
     let measuring = false;
     let measureTick = 0;
-    const result = await runDownloadOnly("https://speed-measure.example", {
+    let idle = 10_000;
+    const result = await runSpeedTest("https://speed-measure.example", {
       fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
-        measuring = url.includes("/down") && sessions >= 2 && !url.includes("bytes=262144");
+        if (url.includes("/down") && sessions >= 2 && !url.includes("bytes=262144")) {
+          measuring = true;
+        } else if (url.includes("/up") || url.includes("/ping")) {
+          measuring = false;
+        }
         return fetchFn(input, init);
       }) as typeof fetch,
       now: () => {
-        if (!measuring) {
-          return 0;
+        if (measuring) {
+          measureTick += 1;
+          return measureTick <= 2 ? 0 : 1000;
         }
-        measureTick += 1;
-        return measureTick <= 2 ? 0 : 1000;
+        idle += 200;
+        return idle;
       },
     });
     expect(result.downloadMbps).toBe(10);
@@ -144,7 +202,7 @@ describe("runDownloadOnly", () => {
   });
 
   it("scores latency from resource timing after discarding the first ping", async () => {
-    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchFn = mockHost(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/session")) {
         return new Response(JSON.stringify(sessionJson()), { status: 200 });
@@ -156,7 +214,7 @@ describe("runDownloadOnly", () => {
     });
 
     const rtts = [40, 10, 12, 11, 13, 10, 14];
-    const result = await runDownloadOnly("https://speed-measure.example", {
+    const result = await runSpeedTest("https://speed-measure.example", {
       fetch: fetchFn as typeof fetch,
       now: (() => {
         let t = 0;
@@ -175,4 +233,3 @@ describe("runDownloadOnly", () => {
     expect(result.jitterMs).toBeCloseTo(2.4);
   });
 });
-

@@ -41,8 +41,8 @@ changes (it regenerates gitignored `payload.bin`).
 NETLIFY record → `speed-alexjungean.netlify.app`. HTTP 301s to HTTPS.
 
 Measurement host is Worker `speed-measure` at
-`https://speed-measure.alexandrujungean.workers.dev`. Phase 2 is a 25 MiB
-static `/down` plus `/ping` on Workers Free. Vanity
+`https://speed-measure.alexandrujungean.workers.dev`. The Free build is a
+25 MiB static `/down`, 1 MiB `/up` posts, plus `/ping`. Vanity
 `speed-measure.alexjungean.com` is postponed — Cloudflare Add a site rejects
 subdomains; do not onboard `alexjungean.com`. Clicks:
 [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). Contract:

@@ -1,6 +1,7 @@
 import { allowedOrigin, withCors } from "./cors";
 import { hashIp } from "./crypto";
 import { downloadFromAsset, parseDownloadBytes, PAYLOAD_ASSET } from "./down";
+import { discardUpload } from "./up";
 import {
   allowBurst,
   consumeDailyTest,
@@ -106,6 +107,39 @@ async function handleDown(request: WorkerRequest, env: Env): Promise<Response> {
   return downloadFromAsset(env, bytes);
 }
 
+async function handleUp(request: WorkerRequest, env: Env): Promise<Response> {
+  if (!requireSecrets(env)) {
+    return unavailableResponse();
+  }
+
+  const ip = clientIp(request);
+  if (!ip) {
+    return unavailableResponse();
+  }
+
+  let ipHash: string;
+  try {
+    ipHash = await hashIp(env.RATE_LIMIT_SALT, ip);
+  } catch {
+    return unavailableResponse();
+  }
+
+  const token = bearerToken(request);
+  if (!token || !(await verifySession(env.SESSION_HMAC_KEY, token, ipHash))) {
+    return unauthorizedResponse();
+  }
+
+  try {
+    if (!(await allowBurst(env.UP_RL, ipHash))) {
+      return rateLimitedResponse("burst", 60);
+    }
+  } catch {
+    return unavailableResponse();
+  }
+
+  return discardUpload(request);
+}
+
 async function handlePing(request: WorkerRequest, env: Env): Promise<Response> {
   if (!requireSecrets(env)) {
     return unavailableResponse();
@@ -169,6 +203,10 @@ export async function handleRequest(request: WorkerRequest, env: Env): Promise<R
 
   if (request.method === "GET" && path === "/down") {
     return withCors(await handleDown(request, env), origin);
+  }
+
+  if (request.method === "POST" && path === "/up") {
+    return withCors(await handleUp(request, env), origin);
   }
 
   if (request.method === "GET" && path === "/ping") {

@@ -25,9 +25,12 @@ describe("Worker session", () => {
       colo: string;
       regionLabel: string;
       expiresAt: number;
+      limits: { uploadMaxBytes: number; uploadRequestMaxBytes: number };
     };
     expect(body.colo).toBe("IAD");
     expect(body.regionLabel).toBe("Cloudflare edge IAD");
+    expect(body.limits.uploadMaxBytes).toBe(5 * 1024 * 1024);
+    expect(body.limits.uploadRequestMaxBytes).toBe(1 * 1024 * 1024);
     expect(body.expiresAt).toBeGreaterThan(Math.floor(Date.now() / 1000));
     const ipHash = await hashIp(env.RATE_LIMIT_SALT, "198.51.100.20");
     const claims = await verifySession(env.SESSION_HMAC_KEY, body.token, ipHash);

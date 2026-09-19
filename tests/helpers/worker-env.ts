@@ -56,16 +56,18 @@ export class MemoryAssets {
   }
 }
 
-export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number; downLimit: number; pingLimit: number; assets: MemoryAssets }>): Env & {
+export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number; downLimit: number; upLimit: number; pingLimit: number; assets: MemoryAssets }>): Env & {
   kv: MemoryKv;
   sessionRl: MemoryRateLimit;
   downRl: MemoryRateLimit;
+  upRl: MemoryRateLimit;
   pingRl: MemoryRateLimit;
   assets: MemoryAssets;
 } {
   const kv = overrides?.kv ?? new MemoryKv();
   const sessionRl = new MemoryRateLimit(overrides?.sessionLimit ?? 100);
   const downRl = new MemoryRateLimit(overrides?.downLimit ?? 100);
+  const upRl = new MemoryRateLimit(overrides?.upLimit ?? 100);
   const pingRl = new MemoryRateLimit(overrides?.pingLimit ?? 100);
   const assets = overrides?.assets ?? new MemoryAssets();
   return {
@@ -74,11 +76,13 @@ export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number
     SESSION_HMAC_KEY: "test-session-hmac-key",
     SESSION_RL: sessionRl,
     DOWN_RL: downRl,
+    UP_RL: upRl,
     PING_RL: pingRl,
     ASSETS: assets,
     kv,
     sessionRl,
     downRl,
+    upRl,
     pingRl,
     assets,
   };

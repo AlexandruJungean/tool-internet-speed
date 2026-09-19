@@ -6,13 +6,14 @@
 
 One Start action. Measure download, upload, and latency in the browser.
 
-## Current public build (Phase 2, Workers Free)
+## Current public build (Workers Free)
 
-Start measures **download** (25 MiB static payload) and **HTTP RTT latency**
-to one Cloudflare edge. Upload shows as `—`. Do not imply the full MVP
-(down + up + ping) is live.
+The repo measures **download** (25 MiB static payload), **upload** (1 MiB
+POSTs, 5 MiB cap), and **HTTP RTT latency** to one Cloudflare edge. Production
+already scores download + ping; `/up` needs `worker:deploy` + UI republish.
+Stay on Workers Free. Do not add Paid.
 
-## User promise (full MVP)
+## User promise
 
 > Start a test. See download, upload, and ping.
 
@@ -22,15 +23,14 @@ Do not promise ISP-lab accuracy or a worldwide server network.
 
 1. Land on `/`. Start is the first useful control.
 2. User presses Start (or Enter).
-3. Client opens `/session`, warms up, downloads, then collects HTTP RTT samples.
-4. Page shows download Mbps, latency ms, colo caveat, upload as `—`.
-5. Upload waits for Workers Paid or a later shrink.
+3. Client opens `/session`, warms up, downloads, uploads, then collects HTTP RTT samples.
+4. Page shows download Mbps, upload Mbps, latency ms, and the colo caveat.
 
 ## Honest limits
 
 | Claim | Allowed |
 |---|---|
-| Throughput | Browser measurement to this Cloudflare Worker, in Mbps. Phase 1 is a 25 MiB download; fast links are noisier. |
+| Throughput | Browser measurement to this Cloudflare Worker, in Mbps. 25 MiB download and 1 MiB upload posts; fast links are noisier. |
 | Latency | HTTP RTT to that same Worker, in ms |
 | ISP name / VPN | Not in MVP |
 | Comparison vs neighbors | Not in MVP |
@@ -38,4 +38,4 @@ Do not promise ISP-lab accuracy or a worldwide server network.
 ## Out of scope
 
 Accounts, history, certified results, global map, Netlify Function throughput,
-Workers Paid unless explicitly approved.
+Workers Paid.

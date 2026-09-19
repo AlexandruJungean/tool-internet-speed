@@ -1,12 +1,12 @@
 # Cloudflare setup
 
-**Done:** Worker `speed-measure` live (`/health`, `/session`, `/down`, `/ping`), KV
+**Done:** Worker `speed-measure` (`/health`, `/session`, `/down`, `/ping`), KV
 `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) bound as `RL`,
 secrets `RATE_LIMIT_SALT` and `SESSION_HMAC_KEY`. Origin:
 `https://speed-measure.alexandrujungean.workers.dev`.
 
-**Not done:** vanity hostname. Workers Paid is **not** required for the 25 MiB
-static download. Phase 2 `/ping` is live. `/up` still needs Paid or a shrink.
+**Not done:** vanity hostname; `worker:deploy` for `/up`. Stay on Workers Free.
+`/up` is a 1 MiB stream-discard (5 MiB cap). Do **not** upgrade to Paid.
 
 The UI stays on Netlify. Do not add zone `alexjungean.com` and do not change
 that domain’s nameservers. Steps below are the record of how we got here.
@@ -14,23 +14,13 @@ that domain’s nameservers. Steps below are the record of how we got here.
 Dashboard: [dash.cloudflare.com](https://dash.cloudflare.com). Left sidebar is
 **Workers & Pages** (sometimes under **Compute**).
 
-## 1. Workers Paid (later only)
+## 1. Workers Paid — do not upgrade
 
-Skip for Phase 1. Free can serve the 25 MiB static `/down`. Paid ($5/mo,
-30 s CPU) is only if we later want a generated 50 MiB stream or `/up`.
+Stay on **Workers Free** ($0). Free can serve the 25 MiB static `/down` and
+discard 1 MiB `/up` bodies inside the 10 ms CPU cap.
 
-Needed for that later work: 30 s CPU. Free is 10 ms and cannot generate or
-copy tens of mebibytes in the Worker.
-
-You are already on **Workers & Pages**. The empty list and **Create
-application** are step 2 — leave them.
-
-1. Right column, **Usage** card → **Upgrade** (top right of that card).
-2. Choose **Workers Paid** ($5 / month for the account).
-3. Confirm billing.
-
-Free shows a daily cap like `0 / 100,000`. After Paid, that limit goes away
-(account floor is $5 / month, not 100k requests/day).
+Do **not** open **Usage → Upgrade**. Paid is $5 / month per account and is
+not required for this product. Free shows a daily cap like `0 / 100,000`.
 
 ## 2. Create the Worker
 
@@ -109,7 +99,8 @@ That is the measurement host, not the public tool. The tool stays
 
 - Re-run `npm run worker:deploy` after Worker changes (regenerates
   gitignored `payload.bin`). Secrets stay in the dashboard. Stay on
-  Workers Free. KV id is already in `worker/wrangler.jsonc`.
+  Workers Free. KV id and `UP_RL` (6 / 60 s) are already in
+  `worker/wrangler.jsonc`.
 - The UI already defaults to this origin. A Netlify
   `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` is optional and only useful as an
   override.

@@ -23,7 +23,7 @@ export const LEGAL = {
   anpcUrl: "https://anpc.ro",
   effectiveDate: "19 September 2026",
   effectiveDateRo: "19 septembrie 2026",
-  version: "0.8",
+  version: "0.9",
 } as const;
 
 export const LEGAL_DOCUMENTS = [

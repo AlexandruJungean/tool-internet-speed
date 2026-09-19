@@ -10,7 +10,8 @@ function sessionBody(colo: string) {
     regionLabel: `Cloudflare edge ${colo}`,
     limits: {
       downloadMaxBytes: 26214400,
-      uploadMaxBytes: 26214400,
+      uploadMaxBytes: 5242880,
+      uploadRequestMaxBytes: 1048576,
       phaseMaxMs: 8000,
       testsRemainingToday: 4,
     },
@@ -47,7 +48,7 @@ async function mockMeasurement(page: Page, colo = "IAD", bytes = 125_000) {
       });
       return;
     }
-    if (url.includes("/ping")) {
+    if (url.includes("/up") || url.includes("/ping")) {
       await route.fulfill({ status: 204, headers: cors });
       return;
     }
@@ -65,6 +66,7 @@ test("Start is the first useful control and keyboard-activates", async ({ page }
   await start.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Measured to the nearest Cloudflare edge/)).toBeVisible();
+  await expect(page.getByText(/1 MiB upload posts/)).toBeVisible();
   await expect(page.getByText(/Mbps/).first()).toBeVisible();
 });
 
@@ -101,7 +103,7 @@ test("a second Start replaces the previous colo, it does not average", async ({ 
       });
       return;
     }
-    if (request.url().includes("/ping")) {
+    if (request.url().includes("/up") || request.url().includes("/ping")) {
       await route.fulfill({ status: 204, headers: cors });
       return;
     }

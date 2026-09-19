@@ -1,4 +1,10 @@
-import { DOWNLOAD_MAX_BYTES, SESSION_TTL_MS, UPLOAD_MAX_BYTES, PHASE_MAX_MS } from "./constants";
+import {
+  DOWNLOAD_MAX_BYTES,
+  PHASE_MAX_MS,
+  SESSION_TTL_MS,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_REQUEST_MAX_BYTES,
+} from "./constants";
 import { hmacBytes, randomNonce, timingSafeEqual, utf8ToBase64Url, bytesToBase64Url, base64UrlToBytes } from "./crypto";
 import type { WorkerRequest } from "./types";
 
@@ -115,6 +121,7 @@ export function sessionBody(input: {
     limits: {
       downloadMaxBytes: DOWNLOAD_MAX_BYTES,
       uploadMaxBytes: UPLOAD_MAX_BYTES,
+      uploadRequestMaxBytes: UPLOAD_REQUEST_MAX_BYTES,
       phaseMaxMs: PHASE_MAX_MS,
       testsRemainingToday: input.testsRemainingToday,
     },

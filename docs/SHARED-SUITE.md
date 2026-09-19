@@ -77,5 +77,5 @@ product color.
 The page is the tool. Legal copy lives on `/privacy`, `/terms`, `/cookies`,
 `/legal`. Do not add pair/landing routes or marketing sections to rank. When
 production Start is live, list it on `alexjungean.com/tools` as **Open**.
-Listing on `/tools` is a separate operator step. Phase 2 is download + HTTP
-ping; upload is not scored on Free.
+Listing on `/tools` is a separate operator step. The Free build scores
+download, upload, and HTTP ping. Do not add Workers Paid.

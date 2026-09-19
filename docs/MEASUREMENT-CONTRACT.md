@@ -1,6 +1,6 @@
 # Measurement contract (Phase 0)
 
-**Status:** Free-plan revision (2026-09-19). Download is a 25 MiB static asset. Upload waits for Paid.  
+**Status:** Free-only revision (2026-09-19). 25 MiB static download + 1 MiB upload posts. No Workers Paid.  
 **Picked host:** Cloudflare Worker (option 1), **Workers Free**  
 **Updated:** 2026-09-19  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04
@@ -14,7 +14,7 @@ nameservers.
 
 | Option | Decision | Why |
 |---|---|---|
-| **1. Cloudflare Worker** | **Pick** | Download is a static asset (no Worker CPU on the bytes). Upload needs Paid (10 ms Free CPU). UI DNS stays on Netlify. |
+| **1. Cloudflare Worker** | **Pick** | Download is a static asset (no Worker CPU on the bytes). Upload is a **1 MiB** stream-discard so it stays inside Free 10 ms CPU. UI DNS stays on Netlify. |
 | 2. Small VPS | Rejected for MVP | Full control and a single named city, but you pay the box, patch it, terminate TLS, and eat egress after the host allotment. Revisit only if Cloudflare refuses the workload. |
 | 3. Download-only CDN file | Rejected | No upload. Fails the approved MVP. |
 
@@ -40,8 +40,9 @@ The Worker is one host. Anycast serves the nearest Cloudflare colo. Label
 results with `request.cf.colo` when present, otherwise “this Cloudflare
 edge”. Example UI caveat:
 
-> Measured to the nearest Cloudflare edge (for example IAD), not a
-> multi-server ISP lab and not a certified result.
+> Measured to the nearest Cloudflare edge (for example IAD). 25 MiB
+> download, 1 MiB upload posts. Not a multi-server ISP lab and not a
+> certified result.
 
 ## 2. Endpoints
 
@@ -54,7 +55,7 @@ Only these routes. No open proxy: ignore any URL the client sends, and never
 | `GET` | `/health` | `204`. Uptime only. No session, no increment. |
 | `POST` | `/session` | Rate-limit gate. Returns a short-lived session + colo label. |
 | `GET` | `/down?bytes=N` | Stream `N` octets. Requires session. |
-| `POST` | `/up` | Stream-discard the body. Requires session. |
+| `POST` | `/up` | Stream-discard the body (max 1 MiB). Requires session. |
 | `GET` | `/ping` | Empty body. Requires session. HTTP RTT sample. |
 
 `N` is an integer `1 … DOWNLOAD_MAX_BYTES`. Default `DOWNLOAD_MAX_BYTES`.
@@ -73,8 +74,9 @@ Response `200`:
   "colo": "IAD",
   "regionLabel": "Cloudflare edge IAD",
   "limits": {
-        "downloadMaxBytes": 26214400,
-    "uploadMaxBytes": 26214400,
+    "downloadMaxBytes": 26214400,
+    "uploadMaxBytes": 5242880,
+    "uploadRequestMaxBytes": 1048576,
     "phaseMaxMs": 8000,
     "testsRemainingToday": 4
   }
@@ -102,12 +104,12 @@ Do not store throughput next to the token, the IP, or the hash.
 
 ### Upload (`/up`)
 
-- **Not on Workers Free.** Discarding an 8–25 MiB body can exceed 10 ms CPU.
-  Phase 2 + Workers Paid, or a later shrink. Do not implement `/up` on Free.
-- When Paid exists: stream `request.body` and discard it. Never
-  `arrayBuffer()` / `text()`. Per request max **8 MiB**. Over = `413`. `204`
-  when the stream finishes. Sequential POSTs until the upload byte cap or
-  the phase time cap.
+- **On Workers Free.** Discarding 8–25 MiB in one request can exceed 10 ms
+  CPU. The Free shrink is **1 MiB per POST**. Sequential POSTs until
+  `UPLOAD_MAX_BYTES` or the phase time cap. Do not add Workers Paid for this.
+- Stream `request.body` and discard it. Never `arrayBuffer()` / `text()`.
+- `Content-Length` or received bytes over `UPLOAD_REQUEST_MAX_BYTES` → `413`.
+- `204` when the stream finishes.
 
 ### Ping (`/ping`)
 
@@ -131,8 +133,8 @@ No cookies.
 |---|---|---|
 | `PHASE_MAX_MS` | `8_000` | Client abort for download and for upload. |
 | `DOWNLOAD_MAX_BYTES` | `25 * 1024 * 1024` (25 MiB) | Static-asset clamp on `/down`. Free-plan file-size max. |
-| `UPLOAD_MAX_BYTES` | `25 * 1024 * 1024` (25 MiB) | Phase 2 + Paid only. Not served on Free. |
-| `UPLOAD_REQUEST_MAX_BYTES` | `8 * 1024 * 1024` (8 MiB) | Server clamp on one `/up`. |
+| `UPLOAD_MAX_BYTES` | `5 * 1024 * 1024` (5 MiB) | Client cap across sequential `/up` POSTs. Fits burst **6** `/up` / 60 s (1 warmup + 5). |
+| `UPLOAD_REQUEST_MAX_BYTES` | `1 * 1024 * 1024` (1 MiB) | Server clamp on one `/up`. Keeps discard inside 10 ms CPU. |
 | `WARMUP_DOWNLOAD_BYTES` | `256 * 1024` | Discarded. Not scored. |
 | `WARMUP_UPLOAD_BYTES` | `64 * 1024` | Discarded. Not scored. |
 | `PING_SAMPLES` | `7` | First sample discarded (warmup). |
@@ -141,27 +143,30 @@ No cookies.
 | `DAILY_TESTS_PER_IP` | `5` | UTC day. Fail closed. |
 | `PARALLEL_STREAMS` | `1` | One download stream, sequential uploads. |
 
-A complete **Free / Phase 1** Start uses one session and this order:
+A complete **Free** Start uses one session and this order:
 
 1. `POST /session`
 2. Warmup `/down?bytes=262144` (discarded)
 3. Measurement `/down` (abort at `PHASE_MAX_MS` or when `DOWNLOAD_MAX_BYTES` arrive)
+4. Warmup `POST /up` 64 KiB (discarded)
+5. Sequential `POST /up` 1 MiB until `UPLOAD_MAX_BYTES` or `PHASE_MAX_MS`
+6. `GET /ping` × 7 (first discarded)
 
-Upload and the remaining pings wait for Phase 2. A second Start opens a new
-session and **replaces** the previous numbers. Do not average runs.
+A second Start opens a new session and **replaces** the previous numbers. Do
+not average runs.
 
 Single-stream TCP will under-read some multi-gigabit paths. **25 MiB**
-finishes in well under a second above ~250 Mbps, so the number is noisier
-than a 50 MiB Paid stream. That is an accepted Free-plan limit. Say so in
-the UI.
+download and **1 MiB** upload posts finish quickly on fast links, so the
+numbers are noisier than a long Paid stream. That is an accepted Free-plan
+limit. Say so in the UI.
 
 Worker static assets allow **25 MiB per file** on Free and Paid. Requests to
 those assets do not count against the 10 ms CPU cap. Free is **100,000
-Worker requests / day** (session, health, and the `/down` gate). Static
-bytes themselves are not billed as Worker CPU.
+Worker requests / day** (session, health, `/down` gate, `/up`, `/ping`).
+Static bytes themselves are not billed as Worker CPU.
 
-Workers Paid ($5/mo) is postponed. It is required for a 50 MiB generated
-stream and for a serious `/up`. Do not raise CPU limits.
+Do not add Workers Paid. Do not raise CPU limits. Do not grow `/up` past
+1 MiB per request without a contract revision and a CPU measurement.
 
 ## 4. Mbps formula
 
@@ -179,10 +184,11 @@ only body octets (not TLS/HTTP headers).
 | Phase | Start | End |
 |---|---|---|
 | Download | first body chunk (`tFirst`) | last chunk or abort (`tEnd`) |
-| Upload | `fetch` start (`t0`) | response headers (`tEnd`) |
+| Upload | first scored `fetch` start (`t0`) | last scored response headers (`tEnd`) |
 
 If download never yields a first chunk, fail that phase (timeout / blocked).
-Do not fall back to “0 Mbps”.
+If upload never completes a scored POST, fail that phase. Do not fall back
+to “0 Mbps”.
 
 Display one decimal (example `94.3 Mbps`). Keep full precision in tests.
 
@@ -192,6 +198,7 @@ Display one decimal (example `94.3 Mbps`). Keep full precision in tests.
 |---|---|---|
 | `12_500_000` | `1` | `100` |
 | `1_250_000` | `1` | `10` |
+| `1_048_576` | `1` | `8.388608` |
 | `52_428_800` | `8` | `52.4288` |
 | `0` | `1` | invalid (do not report) |
 | `12_500_000` | `0` | invalid (do not report) |
@@ -286,9 +293,8 @@ Sources:
 requests / day and 10 ms CPU per invocation. Static-asset bytes are not
 Worker CPU. KV Free is enough for a hashed daily counter.
 
-Workers Paid is **$5 / month per account** if we later want a 50 MiB
-generated `/down` or a real `/up`. Included then: 10 million requests, 30
-million CPU-ms, 10 million KV reads, 1 million KV writes.
+Do **not** upgrade to Workers Paid ($5 / month per account). Paid is not
+required for the 25 MiB static `/down` or for 1 MiB `/up` discards.
 
 **Cloudflare does not bill Workers data transfer (egress) or throughput.**
 That is the list-price fact. Caps in §3 and §6 still exist for acceptable
@@ -297,30 +303,27 @@ must 404 `/payload.bin` and require a session on `/down`.
 
 ### Requests per Start
 
-Phase 1 on Free: about **3** Worker invocations (1 session, 2 downloads).
-OPTIONS and `/health` extra. A later full Start is about **12**.
+One Free Start is about **16** Worker invocations (1 session, 2 downloads,
+6 uploads worst case, 7 pings). OPTIONS and `/health` extra.
 
-| Volume | Tests / month | Requests (×12) | KV writes (×1 `/session`) | Estimated bill |
+| Volume | Tests / month | Requests (×16) | KV writes (×1 `/session`) | Estimated bill |
 |---|---|---|---|---|
-| Solo / household | 150 | 1.8k | 150 | **$5** (floor) |
-| Light public (100 IPs × 5/day) | 15k | 180k | 15k | **$5** |
-| Busy public (1k IPs × 5/day) | 150k | 1.8M | 150k | **$5** |
-| Uncapped abuse | unbounded | can exit the included 10M | can exit 1M writes | requests + KV + fair-use risk |
+| Solo / household | 150 | 2.4k | 150 | **$0** |
+| Light public (100 IPs × 5/day) | 15k | 240k | 15k | **$0** (under 100k requests/day) |
+| Busy public (1k IPs × 5/day) | 150k | 2.4M | 150k | **$0** until the daily 100k request cap |
+| Uncapped abuse | unbounded | can hit 100k requests/day | can fill KV | fail closed; no Paid bill |
 
-CPU stays in the included 30M ms if `/down` reuses a 64 KiB buffer (expect
-low tens of milliseconds per stream, not seconds). Do not generate fresh
-random for every chunk.
-
-Worst-case payload per allowed UI test on Free: **25 MiB down**. At the
-daily cap that is **125 MiB / IP / day** through `/down`. Direct fetches of
-a leaked asset path are the residual abuse case — hence the 404 on
-`/payload.bin`.
+Worst-case payload per allowed UI test: **25 MiB down + 5 MiB up**. At the
+daily cap that is **150 MiB / IP / day** through `/down` and `/up`. Direct
+fetches of a leaked asset path are the residual abuse case — hence the 404
+on `/payload.bin`.
 
 ### What is already on the account vs later
 
-Already live: Worker `speed-measure` (`/health`, `/session`, `/down`,
-`/ping`), KV `speed-measure-rl` (bind `RL`, id in `worker/wrangler.jsonc`),
-secrets `RATE_LIMIT_SALT` and `SESSION_HMAC_KEY` in the dashboard. See
+Already live: Worker `speed-measure` (`/health`, `/session`, `/down`, `/ping`),
+KV `speed-measure-rl` (bind `RL`, id in `worker/wrangler.jsonc`), secrets
+`RATE_LIMIT_SALT` and `SESSION_HMAC_KEY` in the dashboard. `/up` is in this
+repo (1 MiB discard). Re-run `npm run worker:deploy` to publish it. See
 [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
 
 Still later:
@@ -328,9 +331,9 @@ Still later:
 1. Re-run `npm run worker:deploy` after Worker changes (regenerates
    gitignored `payload.bin`).
 2. Vanity `speed-measure.alexjungean.com` stays postponed.
-3. Workers Paid only if we later want upload or a 50 MiB generated stream.
 
-No Netlify throughput, no second region, no paid origin egress.
+No Workers Paid, no Netlify throughput, no second region, no paid origin
+egress.
 
 ## 8. Privacy and claims
 
@@ -342,5 +345,5 @@ No Netlify throughput, no second region, no paid origin egress.
 ## 9. Out of this contract
 
 Listing on `alexjungean.com/tools` is a separate operator step. Start is
-already live (download + ping). See
+already live (download + upload + ping). See
 [IMPLEMENTATION-PLAN.md](../IMPLEMENTATION-PLAN.md).

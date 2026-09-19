@@ -10,7 +10,7 @@ Worker: `worker:assets`, `worker:dev`, `worker:deploy`.
   §4 (`12_500_000` bytes / 1 s = 100 Mbps).
 - Rate-limit behavior (5th `/session` in a UTC day → 429; KV failure → 503).
   Worker tests in `tests/unit/worker-*.test.ts` cover this without a live host.
-- `/down` requires a session; `/payload.bin` is 404.
+- `/down` and `/up` require a session; `/payload.bin` is 404; `/up` over 1 MiB is 413.
 - Start keyboard activation and result replacement
 - Footer contract
 - Error states: timeout, cap reached, blocked

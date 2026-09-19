@@ -3,14 +3,17 @@ import {
   DOWNLOAD_MAX_BYTES,
   PHASE_MAX_MS,
   PING_SAMPLES,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_REQUEST_MAX_BYTES,
   WARMUP_DOWNLOAD_BYTES,
+  WARMUP_UPLOAD_BYTES,
   type SessionResponse,
 } from "@/lib/contract";
 import { displayLatencyMs, jitterMs } from "@/lib/latency";
 import { errorFromResponse, MeasurementError } from "@/lib/measurement-error";
 import { throughputMbps } from "@/lib/throughput";
 
-export type DownloadProgressPhase = "session" | "warmup" | "download" | "latency";
+export type DownloadProgressPhase = "session" | "warmup" | "download" | "upload" | "latency";
 
 export type DownloadProgress = {
   phase: DownloadProgressPhase;
@@ -33,8 +36,11 @@ export type DownloadTestHooks = {
 
 export type DownloadTestResult = {
   downloadMbps: number;
+  uploadMbps: number;
   bytes: number;
+  uploadBytes: number;
   elapsedSeconds: number;
+  uploadElapsedSeconds: number;
   latencyMs: number;
   jitterMs: number | null;
   colo: string;
@@ -243,6 +249,80 @@ async function runOnce(baseUrl: string, hooks: DownloadTestHooks): Promise<Downl
 
   const elapsedSeconds = (sample.tEnd - sample.tFirst) / 1000;
 
+  hooks.onProgress?.({ phase: "upload", bytes: 0, mbps: null });
+  const uploadMax = Math.min(session.limits.uploadMaxBytes || UPLOAD_MAX_BYTES, UPLOAD_MAX_BYTES);
+  const requestMax = Math.min(
+    session.limits.uploadRequestMaxBytes || UPLOAD_REQUEST_MAX_BYTES,
+    UPLOAD_REQUEST_MAX_BYTES,
+  );
+  const scratch = new Uint8Array(requestMax);
+
+  async function postUp(bytes: number): Promise<{ t0: number; tEnd: number }> {
+    const t0 = now();
+    let response: Response;
+    try {
+      response = await fetchFn(measurementUrl(baseUrl, "/up"), {
+        method: "POST",
+        headers: {
+          ...auth,
+          "Content-Type": "application/octet-stream",
+        },
+        body: scratch.subarray(0, bytes),
+        signal: hooks.signal,
+        cache: "no-store",
+      });
+    } catch (error) {
+      if (error instanceof MeasurementError || (error instanceof DOMException && error.name === "AbortError")) {
+        throw error;
+      }
+      throw new MeasurementError("blocked", "The measurement host is blocked. Try again later.");
+    }
+    const tEnd = now();
+    if (!response.ok) {
+      throw await errorFromResponse(response);
+    }
+    return { t0, tEnd };
+  }
+
+  const uploadStarted = now();
+  await postUp(Math.min(WARMUP_UPLOAD_BYTES, requestMax));
+
+  let uploadBytes = 0;
+  let uploadT0: number | null = null;
+  let uploadTEnd: number | null = null;
+  const uploadPhaseMax = session.limits.phaseMaxMs || PHASE_MAX_MS;
+
+  while (uploadBytes < uploadMax) {
+    if (now() - uploadStarted > CLIENT_PHASE_TIMEOUT_MS) {
+      throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
+    }
+    if (uploadT0 !== null && now() - uploadT0 >= uploadPhaseMax) {
+      break;
+    }
+    const chunk = Math.min(requestMax, uploadMax - uploadBytes);
+    const posted = await postUp(chunk);
+    if (uploadT0 === null) {
+      uploadT0 = posted.t0;
+    }
+    uploadTEnd = posted.tEnd;
+    uploadBytes += chunk;
+    const uploadElapsed = (uploadTEnd - uploadT0) / 1000;
+    let mbps: number | null = null;
+    if (uploadElapsed >= 0.05 && uploadBytes > 0) {
+      try {
+        mbps = throughputMbps(uploadBytes, uploadElapsed);
+      } catch {
+        mbps = null;
+      }
+    }
+    hooks.onProgress?.({ phase: "upload", bytes: uploadBytes, mbps });
+  }
+
+  if (uploadT0 === null || uploadTEnd === null || uploadBytes <= 0) {
+    throw new MeasurementError("timeout", "The test timed out. Check your connection and try Start again.");
+  }
+  const uploadElapsedSeconds = (uploadTEnd - uploadT0) / 1000;
+
   hooks.onProgress?.({ phase: "latency", bytes: 0, mbps: null });
   const pingStarted = now();
   const pingSamples: number[] = [];
@@ -287,8 +367,11 @@ async function runOnce(baseUrl: string, hooks: DownloadTestHooks): Promise<Downl
 
   return {
     downloadMbps: throughputMbps(sample.bytes, elapsedSeconds),
+    uploadMbps: throughputMbps(uploadBytes, uploadElapsedSeconds),
     bytes: sample.bytes,
+    uploadBytes,
     elapsedSeconds,
+    uploadElapsedSeconds,
     latencyMs: displayLatencyMs(scored),
     jitterMs: jitterMs(scored),
     colo: session.colo,
@@ -297,7 +380,7 @@ async function runOnce(baseUrl: string, hooks: DownloadTestHooks): Promise<Downl
   };
 }
 
-export async function runDownloadOnly(baseUrl: string, hooks: DownloadTestHooks = {}): Promise<DownloadTestResult> {
+export async function runSpeedTest(baseUrl: string, hooks: DownloadTestHooks = {}): Promise<DownloadTestResult> {
   try {
     return await runOnce(baseUrl, hooks);
   } catch (error) {

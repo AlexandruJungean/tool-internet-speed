@@ -1,6 +1,6 @@
 # UX and interaction contract
 
-**Status:** normative for Phase 2 (download + HTTP latency on Workers Free)
+**Status:** normative for the Free build (download + upload + HTTP latency)
 
 ## Shared chrome
 
@@ -9,8 +9,8 @@ See `docs/SHARED-SUITE.md`.
 
 ## Objective
 
-**Start → download → ping → numbers.** Upload stays `—` on Free. No marketing
-gate, no extra fields.
+**Start → download → upload → ping → numbers.** No marketing gate, no extra
+fields.
 
 ## First viewport
 
@@ -18,19 +18,18 @@ gate, no extra fields.
 Compact header
 H1 sr-only (Internet Speed Test)
 Start
-Idle hint: download · ping · 25 MiB · one Cloudflare edge
+Idle hint: download · upload · ping · one Cloudflare edge
 ```
 
 ## States
 
-`idle → running (download) → running (latency) → result | error | rate-limited`
-
-Do not add `running (upload)` on Free.
+`idle → running (download) → running (upload) → running (latency) → result | error | rate-limited`
 
 A new Start replaces the previous result. Do not silently average.
 
-After a result, keep the 25 MiB / one-edge / not-certified caveat visible.
-Show jitter under latency only when at least two scored ping samples exist.
+After a result, keep the 25 MiB / 1 MiB upload / one-edge / not-certified
+caveat visible. Show jitter under latency only when at least two scored ping
+samples exist.
 
 ## Mobile and keyboard
 

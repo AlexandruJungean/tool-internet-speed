@@ -14,22 +14,22 @@ unless I ask.
 
 ## Where things are
 
-Phase 2 is **live** on **Workers Free**: Start + **25 MiB** download + HTTP
-latency/jitter. Production Start works at `https://speed.alexjungean.com`.
+The tool is built for **Workers Free**: Start + **25 MiB** download +
+**1 MiB** upload posts (5 MiB cap) + HTTP latency/jitter. Production Start
+already works at `https://speed.alexjungean.com` for download + ping.
 Worker `https://speed-measure.alexandrujungean.workers.dev` serves `/health`,
-`/session`, `/down`, `/ping`. Upload is **not** implemented and must **not**
-be added on Free (10 ms CPU).
+`/session`, `/down`, `/ping`. `/up` is in this repo; run `npm run worker:deploy`
+then republish the UI. Do **not** add Workers Paid.
 
 ## Goal for this conversation
 
 Ask what to do next. Useful leftovers, only if I ask:
 
+- `npm run worker:deploy` then publish the UI (Free `/up` + OG)
 - Search Console: Verify + submit `https://speed.alexjungean.com/sitemap.xml`
 - **Open** row on `alexjungean.com/tools`
 
-Do **not** implement `/up` unless I explicitly approve Workers Paid or a
-further shrink. Do not move `alexjungean.com` nameservers. Changes from
-Phase 1–2 go-live may still be uncommitted.
+Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
 
 ## Hard constraints
 
@@ -45,11 +45,11 @@ Phase 1–2 go-live may still be uncommitted.
 - Do not run the throughput test inside a Netlify Function
 - Do not claim ISP/Ookla certification
 - Stay on Workers Free. Download is a 25 MiB static asset served via
-  `ASSETS.fetch()` after a session check. `/payload.bin` must stay 404.
-- Do not add Workers Paid unless I explicitly approve `/up` or a 50 MiB
-  generated stream
+  `ASSETS.fetch()` after a session check. `/up` discards at most 1 MiB per
+  POST. `/payload.bin` must stay 404.
+- Do not add Workers Paid
 - Caps, Mbps math, CORS, rate limits: `docs/MEASUREMENT-CONTRACT.md`
-  (Free revision, 2026-09-19)
+  (Free-only revision, 2026-09-19)
 - CORS allowlist is only `https://speed.alexjungean.com` and
   `http://localhost:3000` (not `127.0.0.1`)
 - Copy chrome already exists; do not recopy from `tool-compression`
@@ -57,9 +57,10 @@ Phase 1–2 go-live may still be uncommitted.
 - Dashboard leftovers: `docs/CLOUDFLARE-SETUP.md`
 - Update `docs/CURRENT-STATE.md` when the live Worker or production UI changes
 
-Approved long-term MVP: Start → download Mbps, upload Mbps, latency ms,
-honest caveat, rate-limited. **Current public build is download + ping.**
+Approved MVP: Start → download Mbps, upload Mbps, latency ms, honest caveat,
+rate-limited. **Current public build is download + upload + ping on Free.**
 
-Out of scope: accounts, history, global server map, certified results.
+Out of scope: accounts, history, global server map, certified results,
+Workers Paid.
 
 ---

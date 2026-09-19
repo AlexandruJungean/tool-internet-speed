@@ -12,7 +12,7 @@ export const SITE_URL = readPublic("NEXT_PUBLIC_SITE_URL", "https://speed.alexju
 export const PRODUCT_NAME = readPublic("NEXT_PUBLIC_PRODUCT_NAME", "Internet Speed Test");
 export const SITE_TITLE = `${PRODUCT_NAME} - Tool - by Alexandru Jungean`;
 export const SITE_DESCRIPTION =
-  "Start a test. See download Mbps and HTTP latency to one Cloudflare edge. Not a certified ISP result.";
+  "Start a test. See download Mbps, upload Mbps, and HTTP latency to one Cloudflare edge. Not a certified ISP result.";
 
 /** Build-time origin. Netlify env is optional; the Worker URL is the default. */
 export const MEASUREMENT_BASE_URL =

@@ -7,14 +7,15 @@ Browser `https://speed.alexjungean.com/`
   -> Start
   -> POST /session (Worker + KV)
   -> GET /down (session check, then 25 MiB static asset)
+  -> POST /up (session check, stream-discard 1 MiB posts, 5 MiB cap)
   -> GET /ping × 7 (HTTP RTT; first sample discarded)
-  -> render download Mbps + latency ms
-  -> upload waits for Paid
+  -> render download Mbps + upload Mbps + latency ms
 ```
 
 The Worker script lives in `worker/`. Download is a 25 MiB static asset
-behind `/session`. The live `workers.dev` URL serves `/health`, `/session`,
-`/down`, and `/ping`.
+behind `/session`. Upload is a 1 MiB discard so it stays inside Free 10 ms
+CPU. The live `workers.dev` URL already serves `/health`, `/session`,
+`/down`, and `/ping`. `/up` is in this repo until the next `worker:deploy`.
 
 ## Why not Netlify Functions for throughput
 
@@ -37,7 +38,8 @@ Dashboard clicks: [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
 ## Rate limits and cost
 
 A public speed test is an egress amplifier. Free revision: 25 MiB static
-download / 8 s, 5 hashed-IP tests per UTC day, fail closed. No Workers Paid.
+download / 8 s, 1 MiB upload posts (5 MiB cap), 5 hashed-IP tests per UTC
+day, fail closed. No Workers Paid.
 See [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
 ## Independence

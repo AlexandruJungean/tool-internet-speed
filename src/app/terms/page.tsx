@@ -55,11 +55,11 @@ export default function TermsPage() {
 
         <LegalArticle id="en-service" title="3. The Service">
           <p>
-            The Service is a free, one-action browser speed test. Start measures download throughput
-            (25 MiB payload) and HTTP round-trip latency to one {LEGAL.measureHostName} Worker at{" "}
-            {LEGAL.measureUrl}. Numbers are browser measurements in Mbps and ms, labelled with the
-            edge colo when the Worker provides it. Upload throughput is not scored in the current
-            public build.
+            The Service is a free, one-action browser speed test. Start measures download
+            throughput (25 MiB payload), upload throughput (1 MiB POSTs, 5 MiB cap), and HTTP
+            round-trip latency to one {LEGAL.measureHostName} Worker at {LEGAL.measureUrl}.
+            Numbers are browser measurements in Mbps and ms, labelled with the edge colo when the
+            Worker provides it. The smaller upload stays on Workers Free (10 ms CPU).
           </p>
           <LegalList
             items={[
@@ -216,8 +216,8 @@ export default function TermsPage() {
         <LegalArticle id="ro-service" title="2. Serviciul">
           <p>
             Este un test de viteză gratuit, dintr-o acțiune Start, către un singur Worker
-            Cloudflare la {LEGAL.measureUrl}. Versiunea publică actuală notează descărcarea și
-            latența HTTP. Nu
+            Cloudflare la {LEGAL.measureUrl}. Notează descărcarea (25 MiB), încărcarea (POST-uri
+            de 1 MiB, plafon 5 MiB) și latența HTTP. Nu
             există conturi. Nu este un rezultat certificat de ISP. Nu este un proxy deschis. Testele
             sunt limitate ca rată, durată și octeți.
           </p>

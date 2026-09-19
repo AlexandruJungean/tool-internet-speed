@@ -2,7 +2,7 @@
 
 **Repository:** `tool-internet-speed`
 **Production domain:** `https://speed.alexjungean.com`
-**Status:** Phase 2 live on Workers Free (Start + 25 MiB download + HTTP latency). Upload waits for Paid.
+**Status:** Built for Workers Free (Start + 25 MiB download + 1 MiB upload posts + HTTP latency). No Paid. Production still needs `worker:deploy` + UI republish for `/up`.
 **Updated:** 2026-09-19
 
 ## 1. Product decision
@@ -20,14 +20,16 @@ category; their code, brand, and UI are not sources.
   account.
 - Rate limit by IP. Cap duration and payload size.
 - Copy chrome from `tool-compression` (`docs/SHARED-SUITE.md`).
+- Stay on Workers Free. Upload is a 1 MiB discard, not a Paid stream.
 
 ## 3. Explicit non-goals
 
 - Accounts, saved history, or social sharing cards as a product requirement
 - “Certified” ISP results or Ookla-compatible servers
 - A global server picker
-- Unbounded tests that can run up a bandwidth bill
+- Unbounded tests that can run a bandwidth bill
 - Implementing throughput inside Netlify Functions
+- Workers Paid
 
 ## 4. Routes
 
@@ -43,7 +45,8 @@ category; their code, brand, and UI are not sources.
   rate limits, and cost are in [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md).
 - Options 2 (VPS) and 3 (download-only CDN) are rejected for MVP.
 - Worker `speed-measure` is live on Workers Free
-  (`/health`, `/session`, `/down`, `/ping`). Do not move `alexjungean.com`
+  (`/health`, `/session`, `/down`, `/ping`). `/up` is in this repo (1 MiB
+  discard). Do not move `alexjungean.com`
   nameservers. Vanity `speed-measure.alexjungean.com` is postponed
   (`docs/CLOUDFLARE-SETUP.md`).
 - Never log full client IPs next to results in committed artifacts.
@@ -53,9 +56,8 @@ category; their code, brand, and UI are not sources.
 ### Phase 0
 
 Done: [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md). Host is
-a Cloudflare Worker. **Free revision (2026-09-19):** 25 MiB static download.
-Do not reopen the host pick. Do not add Paid unless upload or a 50 MiB
-generated stream is approved.
+a Cloudflare Worker. **Free-only revision (2026-09-19):** 25 MiB static
+download + 1 MiB `/up`. Do not reopen the host pick. Do not add Paid.
 
 ### Phase 0.5 — shared chrome
 
@@ -67,14 +69,12 @@ Done and published at `https://speed.alexjungean.com`. See
 Start + download-only on **Workers Free**. Worker
 `https://speed-measure.alexandrujungean.workers.dev` serves `/health`,
 `/session`, `/down` (static `payload.bin`). Production UI
-`https://speed.alexjungean.com` runs Start. Do not upgrade to Paid for
-this phase.
+`https://speed.alexjungean.com` runs Start.
 
 ### Phase 2
 
-**Done** on Free: `/ping` + latency/jitter in the UI. **Do not implement
-`/up` on Free.** Upload needs Paid or a later shrink. Listing on `/tools`
-is a separate operator step.
+**Done** on Free: `/ping` + latency/jitter, then `/up` as 1 MiB sequential
+POSTs (5 MiB cap). Listing on `/tools` is a separate operator step.
 
 ## 7. Definition of done
 

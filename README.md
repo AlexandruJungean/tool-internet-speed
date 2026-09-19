@@ -1,14 +1,14 @@
 # Internet Speed Test
 
-A public browser speed test: download and HTTP latency from one Start
-action (upload waits for Workers Paid). It is a Jungean Tool, not an Ookla
-clone and not a certified ISP lab result.
+A public browser speed test: download, upload, and HTTP latency from one
+Start action on Workers Free. It is a Jungean Tool, not an Ookla clone and
+not a certified ISP lab result.
 
 **Production UI:** <https://speed.alexjungean.com>
 **Measurement host:** <https://speed-measure.alexandrujungean.workers.dev>
 **Local WSL path:** `~/projects/tool-internet-speed`
 **GitHub:** `https://github.com/AlexandruJungean/tool-internet-speed.git`
-**Status:** Phase 2 live on Workers Free (Start + 25 MiB download + HTTP latency). Upload waits for Paid.
+**Status:** Built for Workers Free (Start + 25 MiB download + 1 MiB upload posts + HTTP latency). No Paid. Production still needs `worker:deploy` + UI republish for `/up`.
 
 > Start a test. See download, upload, and ping.
 
@@ -24,6 +24,7 @@ clone and not a certified ISP lab result.
 - Suite chrome from `tool-compression`. List on
   [alexjungean.com/tools](https://alexjungean.com/tools) as **Open** when you
   want the public row (Start is already live).
+- Stay on Workers Free. Do not add Workers Paid.
 
 ## Explicit non-goals (MVP)
 
@@ -32,6 +33,7 @@ clone and not a certified ISP lab result.
 - Worldwide test-server map
 - VPN detection or ISP naming as a product promise
 - Running the throughput test inside a Netlify Function (timeout/body limits)
+- Workers Paid ($5 / month)
 
 ## Stack
 
@@ -68,6 +70,7 @@ Local UI: <http://localhost:3000>
 
 Required scripts: `lint`, `typecheck`, `test`, `test:e2e`, `build`.
 
-Phase 2 is live on Workers Free (25 MiB download + HTTP latency). Upload
-needs Paid or another shrink (no `/up` on Free). Copy `START-PROMPT.md`
-into a new conversation. Do not move `alexjungean.com` nameservers.
+The Free product is download + upload + ping (25 MiB down, 1 MiB upload
+posts). Production still needs `worker:deploy` + UI republish for `/up`.
+Copy `START-PROMPT.md` into a new conversation. Do not move
+`alexjungean.com` nameservers. Do not add Workers Paid.
