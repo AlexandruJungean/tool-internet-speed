@@ -4,12 +4,10 @@ These tools exist first for personal use, then as entries on
 [alexjungean.com/tools](https://alexjungean.com/tools). They are not
 separate SEO products.
 
-Copy the shell from the matured **`tool-compression`** app. Do not invent a
-new header, footer, container, or palette.
+Chrome is **already copied** from the matured **`tool-compression`** app.
+Do not recopy. Do not invent a new header, footer, container, or palette.
 
-## Copy these files
-
-From `/home/alex/projects/tool-compression`:
+## Files that came from compression
 
 | File | Why |
 |---|---|
@@ -22,6 +20,7 @@ From `/home/alex/projects/tool-compression`:
 | `public/logo.webp`, `public/logo-500.webp` | Header logo |
 
 Change only product name, domain, and the tool surface inside `<main>`.
+Do not pull those files again.
 
 ## Header
 
@@ -76,6 +75,6 @@ product color.
 
 The page is the tool. Legal copy lives on `/privacy`, `/terms`, `/cookies`,
 `/legal`. Do not add pair/landing routes or marketing sections to rank. When
-production Start is live, list it on `alexjungean.com/tools` as **Open**.
-Listing on `/tools` is a separate operator step. The Free build scores
-download, upload, and HTTP ping. Do not add Workers Paid.
+you want the public row, list it on `alexjungean.com/tools` as **Open**.
+Listing is a separate operator step. The Free product scores download,
+upload, and HTTP ping. Do not add Workers Paid.

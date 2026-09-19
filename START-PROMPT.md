@@ -8,26 +8,33 @@ Copy everything below the separator into a new Cursor conversation opened from
 You are continuing **Internet Speed Test** in the private repository
 `tool-internet-speed` at `~/projects/tool-internet-speed` in Ubuntu/WSL.
 
-Read `docs/CURRENT-STATE.md` first. Then `README.md`, `IMPLEMENTATION-PLAN.md`,
-and every file under `docs/`. Inspect the repo before editing. Do not commit
-unless I ask.
+Read `docs/CURRENT-STATE.md` first. Then `README.md` and every file under
+`docs/`. Inspect the repo before editing. Do not commit unless I ask.
 
 ## Where things are
 
-The tool is built for **Workers Free**: Start + **25 MiB** download +
-**1 MiB** upload posts (5 MiB cap) + HTTP latency/jitter. Production Start
-already works at `https://speed.alexjungean.com` for download + ping.
-Worker `https://speed-measure.alexandrujungean.workers.dev` serves `/health`,
-`/session`, `/down`, `/ping`. `/up` is in this repo; run `npm run worker:deploy`
-then republish the UI. Do **not** add Workers Paid.
+The **repo** is complete for **Workers Free**: one Start action scores
+download (25 MiB static), upload (1 MiB POSTs, 5 MiB cap, stream-discard),
+and HTTP latency/jitter. Do **not** add Workers Paid.
+
+**Production is behind the repo.**
+
+- UI `https://speed.alexjungean.com` still scores download + ping only
+  (deploy `6aae7f34f08a71f91959a9ac`).
+- Worker `https://speed-measure.alexandrujungean.workers.dev` serves
+  `/health`, `/session`, `/down`, `/ping`. `POST /up` is in `worker/` and
+  is not live until `npm run worker:deploy`.
 
 ## Goal for this conversation
 
-Ask what to do next. Useful leftovers, only if I ask:
+Ask what to do next. Do not start leftover operator work unless I ask.
 
-- `npm run worker:deploy` then publish the UI (Free `/up` + OG)
-- Search Console: Verify + submit `https://speed.alexjungean.com/sitemap.xml`
-- **Open** row on `alexjungean.com/tools`
+Leftovers, only if I ask:
+
+1. `npm run worker:deploy`, then publish the UI (`docs/DEPLOYMENT.md`) so
+   production Start scores upload and serves the OG card
+2. Search Console: Verify + submit `https://speed.alexjungean.com/sitemap.xml`
+3. **Open** row on `alexjungean.com/tools`
 
 Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
 
@@ -36,7 +43,7 @@ Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
 - Next.js App Router + TypeScript + Tailwind CSS + Netlify (UI)
 - Git origin remains `https://github.com/AlexandruJungean/tool-internet-speed.git`
 - Production UI: `https://speed.alexjungean.com`
-- Measurement origin now:
+- Measurement origin:
   `https://speed-measure.alexandrujungean.workers.dev`
 - Vanity `speed-measure.alexjungean.com` is postponed
 - Do **not** add Cloudflare zone `alexjungean.com` or change that domain’s
@@ -52,13 +59,13 @@ Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
   (Free-only revision, 2026-09-19)
 - CORS allowlist is only `https://speed.alexjungean.com` and
   `http://localhost:3000` (not `127.0.0.1`)
-- Copy chrome already exists; do not recopy from `tool-compression`
+- Suite chrome is already copied; do not recopy from `tool-compression`
 - Other tools → `https://alexjungean.com/tools`
-- Dashboard leftovers: `docs/CLOUDFLARE-SETUP.md`
+- Worker ops: `docs/CLOUDFLARE-SETUP.md`
 - Update `docs/CURRENT-STATE.md` when the live Worker or production UI changes
 
-Approved MVP: Start → download Mbps, upload Mbps, latency ms, honest caveat,
-rate-limited. **Current public build is download + upload + ping on Free.**
+Approved MVP **in this repo**: Start → download Mbps, upload Mbps, latency ms,
+honest caveat, rate-limited. Production still needs leftover 1.
 
 Out of scope: accounts, history, global server map, certified results,
 Workers Paid.

@@ -4,8 +4,8 @@
 
 ## Shared chrome
 
-Use `SiteHeader` + `main.page-shell` + `SiteFooter` from `tool-compression`.
-See `docs/SHARED-SUITE.md`.
+Use the existing `SiteHeader` + `main.page-shell` + `SiteFooter`.
+See [SHARED-SUITE.md](SHARED-SUITE.md). Do not recopy chrome.
 
 ## Objective
 

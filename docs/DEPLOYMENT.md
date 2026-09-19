@@ -6,47 +6,50 @@
 | Preview | Netlify Deploy Preview / draft URL |
 | Default host | `https://speed-alexjungean.netlify.app` |
 | Production | `https://speed.alexjungean.com` |
-| Measurement (now) | `https://speed-measure.alexandrujungean.workers.dev` |
+| Measurement | `https://speed-measure.alexandrujungean.workers.dev` |
 
-Netlify site: `speed-alexjungean` (`d83091cf-ae85-453a-8c5e-1bb0f66b819d`).
+Netlify site: `speed-alexjungean` (`d83091cf-ae85-453a-8c5e-1bb0f66b819d`).  
 Admin: <https://app.netlify.com/projects/speed-alexjungean>
 
 The UI is a static export (`output: "export"`). Throughput never runs inside a
-Netlify Function. Do not add environment variables in git. Add them in the
-Netlify UI if you need them. `NEXT_PUBLIC_SITE_URL` falls back to
-`https://speed.alexjungean.com`. `NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` falls
-back to `https://speed-measure.alexandrujungean.workers.dev`.
+Netlify Function. Do not add environment variables in git.
+`NEXT_PUBLIC_SITE_URL` falls back to `https://speed.alexjungean.com`.
+`NEXT_PUBLIC_SPEED_MEASUREMENT_BASE_URL` falls back to
+`https://speed-measure.alexandrujungean.workers.dev`.
 
-## First publish used
+Git is not connected (same as the other static suite tools).
+`netlify.toml` has Node 22 and a build command for a later Git link.
+
+## Publish `/up` (leftover)
+
+Do Worker first, then UI. If the UI ships `/up` before the Worker, Start 404s
+on upload.
+
+1. `npm run worker:deploy` — confirm `POST /up` without a session is **401**.
+2. `npm run build` → `out/`
+3. `netlify deploy --dir=out --no-build --site speed-alexjungean` (draft)
+4. Restore that draft to production (same exact-artifact path as the other tools)
+5. Update [CURRENT-STATE.md](CURRENT-STATE.md) with the new Worker version and deploy id
+
+CORS for local testing is `http://localhost:3000`, not `http://127.0.0.1:3000`.
+
+## First UI publish (already done)
 
 1. `npm run build` → `out/`
 2. `netlify deploy --dir=out --no-build --site speed-alexjungean` (draft)
 3. `restoreSiteDeploy` of `6aae65037a3d3dcb00bf8137`
 
-`netlify.toml` has Node 22 and a build command for a later Git link. Git is
-not connected yet (same as the other static suite tools).
-
-## Worker publish (Phase 1) — done
-
-`speed-measure-rl` id is in `worker/wrangler.jsonc`. `npm run worker:deploy`
-replaced Hello World. Stay on Workers Free. Confirm
-`https://speed-measure.alexandrujungean.workers.dev/health` is GET 204.
-CORS for local testing is `http://localhost:3000`, not
-`http://127.0.0.1:3000`. Re-run `npm run worker:deploy` after Worker
-changes (it regenerates gitignored `payload.bin`).
+Live published id is now `6aae7f34f08a71f91959a9ac` (download + ping). See
+[CURRENT-STATE.md](CURRENT-STATE.md).
 
 ## DNS
 
 `alexjungean.com` is a Netlify DNS zone. `speed.alexjungean.com` is a managed
 NETLIFY record → `speed-alexjungean.netlify.app`. HTTP 301s to HTTPS.
 
-Measurement host is Worker `speed-measure` at
-`https://speed-measure.alexandrujungean.workers.dev`. The Free build is a
-25 MiB static `/down`, 1 MiB `/up` posts, plus `/ping`. Vanity
-`speed-measure.alexjungean.com` is postponed — Cloudflare Add a site rejects
-subdomains; do not onboard `alexjungean.com`. Clicks:
-[CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). Contract:
-[MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
+Vanity `speed-measure.alexjungean.com` is postponed — Cloudflare Add a site
+rejects subdomains; do not onboard `alexjungean.com`.
+[CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
 
 ## Search Console
 
@@ -60,7 +63,6 @@ No HTML tag, no site env, no Analytics, no Tag Manager.
 3. After Verify, submit `https://speed.alexjungean.com/sitemap.xml`.
 
 Listing on `alexjungean.com/tools` as **Open** is a separate operator step.
-Start is already live.
 
 ```text
 https://github.com/AlexandruJungean/tool-internet-speed.git

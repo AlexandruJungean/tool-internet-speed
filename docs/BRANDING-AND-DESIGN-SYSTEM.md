@@ -28,9 +28,9 @@ Headings: **Clash Display** 500/600. Body: **Inter** 400/600. Copy the
 
 ## Chrome
 
-Copy `SiteHeader`, `SiteFooter`, `.page-shell` (`max-width: 113.75rem`), and
-the root flex column from compression. Other tools always points to
-`https://alexjungean.com/tools`.
+`SiteHeader`, `SiteFooter`, `.page-shell` (`max-width: 113.75rem`), and the
+root flex column are already in this repo. Do not recopy them. Other tools
+always points to `https://alexjungean.com/tools`.
 
 ## Progressive disclosure
 

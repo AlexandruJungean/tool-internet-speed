@@ -1,14 +1,13 @@
-# Measurement contract (Phase 0)
+# Measurement contract
 
 **Status:** Free-only revision (2026-09-19). 25 MiB static download + 1 MiB upload posts. No Workers Paid.  
-**Picked host:** Cloudflare Worker (option 1), **Workers Free**  
+**Host:** Cloudflare Worker, **Workers Free**  
 **Updated:** 2026-09-19  
 **Pricing snapshot:** Cloudflare Workers / KV docs as of 2026-07 / 2026-04
 
 This is the source of truth for payload sizes, duration caps, Mbps math,
-latency method, rate limits, and cost. Implement these numbers.
-Do not change them without a revision. Do not move `alexjungean.com`
-nameservers.
+latency method, rate limits, and cost. Do not change them without a revision.
+Do not move `alexjungean.com` nameservers.
 
 ## 1. Host pick
 
@@ -344,6 +343,5 @@ egress.
 
 ## 9. Out of this contract
 
-Listing on `alexjungean.com/tools` is a separate operator step. Start is
-already live (download + upload + ping). See
-[IMPLEMENTATION-PLAN.md](../IMPLEMENTATION-PLAN.md).
+Listing on `alexjungean.com/tools` is a separate operator step. Publish
+status: [CURRENT-STATE.md](CURRENT-STATE.md).

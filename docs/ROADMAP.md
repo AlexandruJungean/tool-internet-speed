@@ -1,28 +1,19 @@
 # Roadmap
 
-## Now
+## Next (operator)
 
-- [x] Private repo `tool-internet-speed`
-- [x] WSL folder `~/projects/tool-internet-speed`
-- [x] Planning docs and URL-first UX contract
-- [x] Phase 0 measurement contract + cost note
-- [x] Phase 0.5 shared chrome from `tool-compression` (live)
-- [x] Worker Hello World `https://speed-measure.alexandrujungean.workers.dev`
-- [x] Phase 1 Start + download-only live (`speed.alexjungean.com` + Worker `/down`)
-- [x] Phase 2 `/ping` + latency UI on Free
-- [x] 1200×630 Open Graph / Twitter card (`social-card.png` + `opengraph-image.tsx`)
-- [x] `/up` on Workers Free (1 MiB posts, 5 MiB cap). No Paid.
-
-## Next
-
-- [x] Rate limits for `/ping` and `/up` in wrangler
-- [x] `speed.alexjungean.com`
-- [ ] Vanity `speed-measure.alexjungean.com` (postponed; do not move apex NS)
-- [ ] List on alexjungean.com/tools as **Open** (operator step; Start is already live)
+- [ ] `npm run worker:deploy` then publish the UI so production scores `/up` and serves the OG card
+- [ ] Search Console: Verify + submit `https://speed.alexjungean.com/sitemap.xml`
+- [ ] List on `alexjungean.com/tools` as **Open**
 
 ## Later
 
+- [ ] Vanity `speed-measure.alexjungean.com` (postponed; do not move apex NS)
 - [ ] Optional result history in the browser (localStorage only)
 - [ ] Second region if cost is approved
 
-Do not add Workers Paid.
+## Done
+
+Repo on Workers Free: Start + 25 MiB download + 1 MiB upload posts + HTTP
+ping, suite chrome, OG card, legal v0.9. Production UI already scores
+download + ping. Do not add Workers Paid.

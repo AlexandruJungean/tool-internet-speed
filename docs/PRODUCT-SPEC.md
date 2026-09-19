@@ -1,17 +1,18 @@
 # Product specification
 
-**Working name:** Internet Speed Test
-**Category:** Public Jungean Tool
+**Working name:** Internet Speed Test  
+**Category:** Public Jungean Tool  
 **Domain:** `https://speed.alexjungean.com`
 
 One Start action. Measure download, upload, and latency in the browser.
 
-## Current public build (Workers Free)
+## What the product is
 
-The repo measures **download** (25 MiB static payload), **upload** (1 MiB
-POSTs, 5 MiB cap), and **HTTP RTT latency** to one Cloudflare edge. Production
-already scores download + ping; `/up` needs `worker:deploy` + UI republish.
-Stay on Workers Free. Do not add Paid.
+Start measures **download** (25 MiB static payload), **upload** (1 MiB POSTs,
+5 MiB cap), and **HTTP RTT latency** to one Cloudflare edge. Stay on Workers
+Free. Do not add Paid.
+
+Publish status (repo vs live) lives in [CURRENT-STATE.md](CURRENT-STATE.md).
 
 ## User promise
 
@@ -25,6 +26,8 @@ Do not promise ISP-lab accuracy or a worldwide server network.
 2. User presses Start (or Enter).
 3. Client opens `/session`, warms up, downloads, uploads, then collects HTTP RTT samples.
 4. Page shows download Mbps, upload Mbps, latency ms, and the colo caveat.
+
+A second Start **replaces** the previous numbers. Do not average runs.
 
 ## Honest limits
 

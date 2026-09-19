@@ -20,4 +20,4 @@ Do not commit `worker/public/payload.bin` (25 MiB, gitignored). Generate it
 with `npm run worker:assets` before wrangler.
 
 Do not create application CI until we choose to; the repo already has a
-lockfile and tests.
+lockfile and tests. Last local run: [CURRENT-STATE.md](CURRENT-STATE.md).

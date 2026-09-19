@@ -22,7 +22,7 @@ CPU. The live `workers.dev` URL already serves `/health`, `/session`,
 Functions have short timeouts and small bodies. They cannot host a serious
 download/upload test. UI can live on Netlify; bytes must not.
 
-## Measurement host (Phase 0 pick)
+## Measurement host
 
 **Picked: Cloudflare Worker.** VPS and download-only CDN are rejected for
 MVP. Contract, caps, and cost:
