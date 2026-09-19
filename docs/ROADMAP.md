@@ -2,8 +2,7 @@
 
 ## Next (operator)
 
-- [ ] `npm run worker:deploy` so live `/up` and `DAILY_TESTS_PER_IP=50` match this repo
-- [ ] List on `alexjungean.com/tools` as **Open**
+Leftovers live in one place: [CURRENT-STATE.md](CURRENT-STATE.md).
 
 ## Later
 

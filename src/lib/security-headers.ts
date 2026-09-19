@@ -2,6 +2,7 @@ import { DEFAULT_MEASUREMENT_BASE_URL } from "@/lib/contract";
 
 export const MEASUREMENT_CONNECT_SRC = DEFAULT_MEASUREMENT_BASE_URL;
 
+/** Source of truth for Netlify `[[headers]]` in netlify.toml. */
 export const SECURITY_HEADER_VALUES = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -26,12 +27,3 @@ export const SECURITY_HEADER_VALUES = {
 
 export const HTML_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
-
-export function fallbackSecurityHeaders(urlPath: string): Record<string, string> {
-  return {
-    ...SECURITY_HEADER_VALUES,
-    "Cache-Control": urlPath.startsWith("/_next/static/")
-      ? IMMUTABLE_CACHE_CONTROL
-      : HTML_CACHE_CONTROL,
-  };
-}

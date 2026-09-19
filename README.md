@@ -8,8 +8,9 @@ not a certified ISP lab result.
 **Measurement host:** <https://speed-measure.alexandrujungean.workers.dev>  
 **Local WSL path:** `~/projects/tool-internet-speed`  
 **GitHub:** `https://github.com/AlexandruJungean/tool-internet-speed.git`  
-**Status:** Live UI on Workers Free (download + upload + ping + OG). Worker
-`/up` still needs `npm run worker:deploy`. Do not add Paid.
+**Status:** Live IDs and leftovers:
+[docs/CURRENT-STATE.md](docs/CURRENT-STATE.md). Stay on Workers Free. Do
+not add Paid.
 
 > Start a test. See download, upload, and ping.
 

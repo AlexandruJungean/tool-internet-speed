@@ -13,10 +13,10 @@ import { displayLatencyMs, jitterMs } from "@/lib/latency";
 import { errorFromResponse, MeasurementError } from "@/lib/measurement-error";
 import { throughputMbps } from "@/lib/throughput";
 
-export type DownloadProgressPhase = "session" | "warmup" | "download" | "upload" | "latency";
+export type SpeedProgressPhase = "session" | "warmup" | "download" | "upload" | "latency";
 
-export type DownloadProgress = {
-  phase: DownloadProgressPhase;
+export type SpeedProgress = {
+  phase: SpeedProgressPhase;
   bytes: number;
   mbps: number | null;
 };
@@ -26,15 +26,15 @@ export type ResourceTimingSample = {
   responseStart: number;
 };
 
-export type DownloadTestHooks = {
+export type SpeedTestHooks = {
   fetch?: typeof fetch;
   now?: () => number;
   signal?: AbortSignal;
-  onProgress?: (progress: DownloadProgress) => void;
+  onProgress?: (progress: SpeedProgress) => void;
   resourceTiming?: (url: string) => ResourceTimingSample | null;
 };
 
-export type DownloadTestResult = {
+export type SpeedTestResult = {
   downloadMbps: number;
   uploadMbps: number;
   bytes: number;
@@ -164,7 +164,7 @@ async function parseSession(response: Response): Promise<SessionResponse> {
   return body;
 }
 
-async function runOnce(baseUrl: string, hooks: DownloadTestHooks): Promise<DownloadTestResult> {
+async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTestResult> {
   const fetchFn = hooks.fetch ?? fetch;
   const now = hooks.now ?? (() => performance.now());
   hooks.onProgress?.({ phase: "session", bytes: 0, mbps: null });
@@ -380,7 +380,7 @@ async function runOnce(baseUrl: string, hooks: DownloadTestHooks): Promise<Downl
   };
 }
 
-export async function runSpeedTest(baseUrl: string, hooks: DownloadTestHooks = {}): Promise<DownloadTestResult> {
+export async function runSpeedTest(baseUrl: string, hooks: SpeedTestHooks = {}): Promise<SpeedTestResult> {
   try {
     return await runOnce(baseUrl, hooks);
   } catch (error) {

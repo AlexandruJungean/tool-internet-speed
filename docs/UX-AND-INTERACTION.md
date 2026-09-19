@@ -23,7 +23,7 @@ Idle hint: download · upload · ping · one Cloudflare edge
 
 ## States
 
-`idle → running (download) → running (upload) → running (latency) → result | error | rate-limited`
+`idle → running (session) → running (warmup) → running (download) → running (upload) → running (latency) → result | error | rate-limited`
 
 A new Start replaces the previous result. Do not silently average.
 

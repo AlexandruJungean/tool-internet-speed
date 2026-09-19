@@ -17,27 +17,12 @@ The product is **Workers Free**: one Start action scores download (25 MiB
 static), upload (1 MiB POSTs, 5 MiB cap, stream-discard), and HTTP
 latency/jitter. Do **not** add Workers Paid.
 
-**Production UI is current.** `https://speed.alexjungean.com` (Netlify
-`6aae86eb3851a70008597ef1`) shows download · upload · ping and the OG card.
-
-**The Worker is one version behind.** 
-`https://speed-measure.alexandrujungean.workers.dev` (version
-`11c92517-0b79-43c2-8607-772bd152c1b8`) serves `/health`, `/session`,
-`/down`, `/ping`. `POST /up` is in `worker/` and is **not** on that version.
-Production Start will fail on upload until `npm run worker:deploy`.
-
-Search Console is done (verified + sitemap submitted).
+Live IDs, leftover operator work, and repo-vs-production are only in
+`docs/CURRENT-STATE.md`. Search Console is done.
 
 ## Goal for this conversation
 
 Ask what to do next. Do not start leftover operator work unless I ask.
-
-Leftovers, only if I ask:
-
-1. `npm run worker:deploy` so live `/up` and `DAILY_TESTS_PER_IP=50` match
-   this repo (`docs/DEPLOYMENT.md` / `docs/CLOUDFLARE-SETUP.md`)
-2. **Open** row on `alexjungean.com/tools`
-
 Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
 
 ## Hard constraints
@@ -67,7 +52,7 @@ Do not move `alexjungean.com` nameservers. Changes may still be uncommitted.
 - Update `docs/CURRENT-STATE.md` when the live Worker or production UI changes
 
 Approved MVP: Start → download Mbps, upload Mbps, latency ms, honest caveat,
-rate-limited. UI is live; Worker `/up` still needs leftover 1.
+rate-limited. Leftovers: `docs/CURRENT-STATE.md`.
 
 Out of scope: accounts, history, global server map, certified results,
 Workers Paid.

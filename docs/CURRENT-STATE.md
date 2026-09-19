@@ -76,7 +76,7 @@ Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 |---|---|
 | `npm run lint` | pass |
 | `npm run typecheck` | pass |
-| `npm test` | 14 files, 51 tests pass |
+| `npm test` | 15 files, 52 tests pass |
 | `npm run test:e2e` | 11 passed |
 | `npm run build` | pass |
 

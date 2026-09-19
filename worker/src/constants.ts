@@ -1,9 +1,12 @@
-/** Mirrors docs/MEASUREMENT-CONTRACT.md §3. Do not change without a revision. */
-export const PHASE_MAX_MS = 8_000;
-export const DOWNLOAD_MAX_BYTES = 25 * 1024 * 1024;
-export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
-export const UPLOAD_REQUEST_MAX_BYTES = 1 * 1024 * 1024;
-export const SESSION_TTL_MS = 45_000;
+/** Worker-only settings plus shared Free caps. Do not change caps without a contract revision. */
+export {
+  DOWNLOAD_MAX_BYTES,
+  PHASE_MAX_MS,
+  SESSION_TTL_MS,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_REQUEST_MAX_BYTES,
+} from "../../shared/measurement-caps";
+
 export const DAILY_TESTS_PER_IP = 5;
 export const KV_COUNT_TTL_SECONDS = 172_800;
 

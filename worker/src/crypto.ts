@@ -38,10 +38,24 @@ export function timingSafeEqual(left: string, right: string): boolean {
   return mismatch === 0;
 }
 
+const hmacKeys = new Map<string, Promise<CryptoKey>>();
+
 async function hmacKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
+  const cached = hmacKeys.get(secret);
+  if (cached) {
+    return cached;
+  }
+
+  const pending = crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
   ]);
+  hmacKeys.set(secret, pending);
+  try {
+    return await pending;
+  } catch (error) {
+    hmacKeys.delete(secret);
+    throw error;
+  }
 }
 
 export async function hmacBytes(secret: string, data: string): Promise<Uint8Array> {

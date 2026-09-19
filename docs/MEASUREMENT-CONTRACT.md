@@ -319,18 +319,12 @@ on `/payload.bin`.
 
 ### What is already on the account vs later
 
-Already live: Worker `speed-measure` (`/health`, `/session`, `/down`, `/ping`),
-KV `speed-measure-rl` (bind `RL`, id in `worker/wrangler.jsonc`), secrets
-`RATE_LIMIT_SALT` and `SESSION_HMAC_KEY` in the dashboard. Production UI
-includes upload. `/up` is in this repo (1 MiB discard) and still needs
-`npm run worker:deploy` on the live Worker. See
-[CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
-
-Still later:
-
-1. Re-run `npm run worker:deploy` after Worker changes (regenerates
-   gitignored `payload.bin`).
-2. Vanity `speed-measure.alexjungean.com` stays postponed.
+Worker `speed-measure`, KV `speed-measure-rl` (bind `RL`, id in
+`worker/wrangler.jsonc`), and secrets `RATE_LIMIT_SALT` + `SESSION_HMAC_KEY`
+are on the account. Live route status:
+[CURRENT-STATE.md](CURRENT-STATE.md). After Worker changes, re-run
+`npm run worker:deploy` (regenerates gitignored `payload.bin`). Vanity
+`speed-measure.alexjungean.com` stays postponed.
 
 No Workers Paid, no Netlify throughput, no second region, no paid origin
 egress.

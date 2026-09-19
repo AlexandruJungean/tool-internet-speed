@@ -2,21 +2,20 @@
 
 import { useId, useRef, useState } from "react";
 import { errorCopy, MeasurementError, type MeasurementErrorKind } from "@/lib/measurement-error";
-import { runSpeedTest, type DownloadTestResult } from "@/lib/run-download-test";
+import { runSpeedTest, type SpeedProgressPhase, type SpeedTestResult } from "@/lib/run-speed-test";
 import { formatMbps } from "@/lib/throughput";
 
 const startButtonClass =
   "min-h-11 rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-background-deep transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 type UiStatus = "idle" | "running" | "result" | "error" | "rate-limited";
-type RunningPhase = "download" | "upload" | "latency";
 
 type UiState = {
   status: UiStatus;
-  runningPhase?: RunningPhase;
+  runningPhase?: SpeedProgressPhase;
   liveDownloadMbps: number | null;
   liveUploadMbps: number | null;
-  result: DownloadTestResult | null;
+  result: SpeedTestResult | null;
   errorKind: MeasurementErrorKind | null;
 };
 
@@ -28,12 +27,18 @@ const idleState: UiState = {
   errorKind: null,
 };
 
-function caveatText(result: DownloadTestResult | null): string {
+function caveatText(result: SpeedTestResult | null): string {
   const example = result?.colo ? result.colo : "IAD";
   return `Measured to the nearest Cloudflare edge (for example ${example}). 25 MiB download, 1 MiB upload posts (5 MiB cap). Fast links finish quickly and the numbers are noisier. Not a multi-server ISP lab and not a certified result.`;
 }
 
-function runningCopy(phase?: RunningPhase): string {
+function runningCopy(phase?: SpeedProgressPhase): string {
+  if (phase === "session") {
+    return "Opening a test session…";
+  }
+  if (phase === "warmup") {
+    return "Warming up…";
+  }
   if (phase === "upload") {
     return "Measuring upload…";
   }
@@ -67,7 +72,7 @@ export function SpeedTest({
     const id = ++runId.current;
     setState({
       status: "running",
-      runningPhase: "download",
+      runningPhase: "session",
       liveDownloadMbps: null,
       liveUploadMbps: null,
       result: null,
@@ -86,6 +91,7 @@ export function SpeedTest({
               runningPhase: "download",
               liveDownloadMbps: progress.mbps,
             }));
+            return;
           }
           if (progress.phase === "upload") {
             setState((current) => ({
@@ -93,10 +99,9 @@ export function SpeedTest({
               runningPhase: "upload",
               liveUploadMbps: progress.mbps,
             }));
+            return;
           }
-          if (progress.phase === "latency") {
-            setState((current) => ({ ...current, runningPhase: "latency" }));
-          }
+          setState((current) => ({ ...current, runningPhase: progress.phase }));
         },
       });
       if (id !== runId.current) {

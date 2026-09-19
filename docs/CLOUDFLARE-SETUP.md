@@ -13,8 +13,7 @@ upgrade to Workers Paid.
 | Vars | `DAILY_TESTS_PER_IP` in `worker/wrangler.jsonc` (not Netlify) |
 | Rate limits | in `worker/wrangler.jsonc`: `SESSION_RL`, `DOWN_RL`, `UP_RL` (6 / 60 s), `PING_RL` |
 
-**Live routes:** `/health`, `/session`, `/down`, `/ping`  
-**In this repo, not on the live version (`11c92517`):** `POST /up` (1 MiB stream-discard, 5 MiB cap)
+Live routes vs this repo: [CURRENT-STATE.md](CURRENT-STATE.md).
 
 The UI stays on Netlify. Do not add zone `alexjungean.com` and do not change
 that domain’s nameservers.
@@ -33,7 +32,7 @@ npm run worker:deploy
 
 This regenerates gitignored `worker/public/payload.bin` and deploys
 `worker/`, including `vars.DAILY_TESTS_PER_IP`. Secrets stay in the
-dashboard. After this leftover, confirm:
+dashboard. After a deploy, confirm:
 
 - `GET /health` → 204
 - `POST /up` without a session → 401 (not 404)

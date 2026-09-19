@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { MeasurementError } from "@/lib/measurement-error";
-import { runSpeedTest } from "@/lib/run-download-test";
+import { runSpeedTest } from "@/lib/run-speed-test";
 
 function sessionJson() {
   return {

@@ -14,9 +14,7 @@ Browser `https://speed.alexjungean.com/`
 
 The Worker script lives in `worker/`. Download is a 25 MiB static asset
 behind `/session`. Upload is a 1 MiB discard so it stays inside Free 10 ms
-CPU. The live `workers.dev` URL serves `/health`, `/session`, `/down`, and
-`/ping`. `/up` is in this repo; the live Worker version is still pre-`/up`
-until `npm run worker:deploy`.
+CPU. Repo vs live routes: [CURRENT-STATE.md](CURRENT-STATE.md).
 
 ## Why not Netlify Functions for throughput
 

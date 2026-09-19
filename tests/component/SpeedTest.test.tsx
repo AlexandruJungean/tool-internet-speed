@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SpeedTest } from "@/components/SpeedTest";
 import { MeasurementError } from "@/lib/measurement-error";
-import type { DownloadTestResult } from "@/lib/run-download-test";
+import { runSpeedTest, type SpeedProgress, type SpeedTestResult } from "@/lib/run-speed-test";
 
-const sample = (mbps: number, colo: string): DownloadTestResult => ({
+const sample = (mbps: number, colo: string): SpeedTestResult => ({
   downloadMbps: mbps,
   uploadMbps: 20,
   bytes: 12_500_000,
@@ -79,6 +79,30 @@ describe("SpeedTest", () => {
       expect(screen.getByTestId("speed-test-error")).toHaveTextContent(
         "The measurement host is blocked. Try again later.",
       );
+    });
+  });
+
+  it("shows session and warmup copy before download", async () => {
+    let report: ((progress: SpeedProgress) => void) | undefined;
+    const runTest = vi.fn(((_url: string, hooks?: { onProgress?: (progress: SpeedProgress) => void }) => {
+      report = hooks?.onProgress;
+      return new Promise<SpeedTestResult>(() => {
+        // Held open so phase copy can be asserted.
+      });
+    }) as typeof runSpeedTest);
+
+    render(<SpeedTest measurementBaseUrl="https://speed-measure.example" runTest={runTest} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => {
+      expect(screen.getByText("Opening a test session…")).toBeInTheDocument();
+    });
+    report?.({ phase: "warmup", bytes: 0, mbps: null });
+    await waitFor(() => {
+      expect(screen.getByText("Warming up…")).toBeInTheDocument();
+    });
+    report?.({ phase: "download", bytes: 0, mbps: null });
+    await waitFor(() => {
+      expect(screen.getByText("Measuring download…")).toBeInTheDocument();
     });
   });
 

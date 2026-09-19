@@ -1,22 +1,9 @@
+import { requireIdentity, requireSession } from "./auth";
 import { allowedOrigin, withCors } from "./cors";
-import { hashIp } from "./crypto";
 import { downloadFromAsset, parseDownloadBytes, PAYLOAD_ASSET } from "./down";
 import { discardUpload } from "./up";
-import {
-  allowBurst,
-  consumeDailyTest,
-  rateLimitedResponse,
-  unavailableResponse,
-  unauthorizedResponse,
-} from "./rate-limit";
-import {
-  bearerToken,
-  clientIp,
-  issueSessionToken,
-  requestColo,
-  sessionBody,
-  verifySession,
-} from "./session";
+import { allowBurst, consumeDailyTest, rateLimitedResponse, unavailableResponse } from "./rate-limit";
+import { issueSessionToken, requestColo, sessionBody } from "./session";
 import type { Env, WorkerRequest } from "./types";
 
 function json(body: unknown, status = 200): Response {
@@ -26,36 +13,21 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-function requireSecrets(env: Env): boolean {
-  return Boolean(env.RATE_LIMIT_SALT && env.SESSION_HMAC_KEY);
-}
-
 async function handleSession(request: WorkerRequest, env: Env): Promise<Response> {
-  if (!requireSecrets(env)) {
-    return unavailableResponse();
-  }
-
-  const ip = clientIp(request);
-  if (!ip) {
-    return unavailableResponse();
-  }
-
-  let ipHash: string;
-  try {
-    ipHash = await hashIp(env.RATE_LIMIT_SALT, ip);
-  } catch {
-    return unavailableResponse();
+  const identity = await requireIdentity(request, env);
+  if (identity instanceof Response) {
+    return identity;
   }
 
   try {
-    if (!(await allowBurst(env.SESSION_RL, ipHash))) {
+    if (!(await allowBurst(env.SESSION_RL, identity.ipHash))) {
       return rateLimitedResponse("burst", 60);
     }
   } catch {
     return unavailableResponse();
   }
 
-  const consumed = await consumeDailyTest(env, ipHash);
+  const consumed = await consumeDailyTest(env, identity.ipHash);
   if (!consumed.ok) {
     if (consumed.status === 429) {
       return rateLimitedResponse("daily", consumed.retryAfter ?? 60);
@@ -64,110 +36,37 @@ async function handleSession(request: WorkerRequest, env: Env): Promise<Response
   }
 
   const colo = requestColo(request);
-  const issued = await issueSessionToken(env.SESSION_HMAC_KEY, ipHash, colo);
+  const issued = await issueSessionToken(env.SESSION_HMAC_KEY, identity.ipHash, colo);
   return json(sessionBody({ ...issued, colo, testsRemainingToday: consumed.remaining }));
 }
 
 async function handleDown(request: WorkerRequest, env: Env): Promise<Response> {
-  if (!requireSecrets(env)) {
-    return unavailableResponse();
-  }
-
-  const url = new URL(request.url);
-  const bytes = parseDownloadBytes(url.searchParams.get("bytes"));
+  const bytes = parseDownloadBytes(new URL(request.url).searchParams.get("bytes"));
   if (bytes === null) {
     return json({ error: "bad_request" }, 400);
   }
 
-  const ip = clientIp(request);
-  if (!ip) {
-    return unavailableResponse();
-  }
-
-  let ipHash: string;
-  try {
-    ipHash = await hashIp(env.RATE_LIMIT_SALT, ip);
-  } catch {
-    return unavailableResponse();
-  }
-
-  const token = bearerToken(request);
-  if (!token || !(await verifySession(env.SESSION_HMAC_KEY, token, ipHash))) {
-    return unauthorizedResponse();
-  }
-
-  try {
-    if (!(await allowBurst(env.DOWN_RL, ipHash))) {
-      return rateLimitedResponse("burst", 60);
-    }
-  } catch {
-    return unavailableResponse();
+  const authed = await requireSession(request, env, env.DOWN_RL);
+  if (authed instanceof Response) {
+    return authed;
   }
 
   return downloadFromAsset(env, bytes);
 }
 
 async function handleUp(request: WorkerRequest, env: Env): Promise<Response> {
-  if (!requireSecrets(env)) {
-    return unavailableResponse();
-  }
-
-  const ip = clientIp(request);
-  if (!ip) {
-    return unavailableResponse();
-  }
-
-  let ipHash: string;
-  try {
-    ipHash = await hashIp(env.RATE_LIMIT_SALT, ip);
-  } catch {
-    return unavailableResponse();
-  }
-
-  const token = bearerToken(request);
-  if (!token || !(await verifySession(env.SESSION_HMAC_KEY, token, ipHash))) {
-    return unauthorizedResponse();
-  }
-
-  try {
-    if (!(await allowBurst(env.UP_RL, ipHash))) {
-      return rateLimitedResponse("burst", 60);
-    }
-  } catch {
-    return unavailableResponse();
+  const authed = await requireSession(request, env, env.UP_RL);
+  if (authed instanceof Response) {
+    return authed;
   }
 
   return discardUpload(request);
 }
 
 async function handlePing(request: WorkerRequest, env: Env): Promise<Response> {
-  if (!requireSecrets(env)) {
-    return unavailableResponse();
-  }
-
-  const ip = clientIp(request);
-  if (!ip) {
-    return unavailableResponse();
-  }
-
-  let ipHash: string;
-  try {
-    ipHash = await hashIp(env.RATE_LIMIT_SALT, ip);
-  } catch {
-    return unavailableResponse();
-  }
-
-  const token = bearerToken(request);
-  if (!token || !(await verifySession(env.SESSION_HMAC_KEY, token, ipHash))) {
-    return unauthorizedResponse();
-  }
-
-  try {
-    if (!(await allowBurst(env.PING_RL, ipHash))) {
-      return rateLimitedResponse("burst", 60);
-    }
-  } catch {
-    return unavailableResponse();
+  const authed = await requireSession(request, env, env.PING_RL);
+  if (authed instanceof Response) {
+    return authed;
   }
 
   return new Response(null, {
