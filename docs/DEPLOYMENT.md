@@ -30,8 +30,9 @@ not connected yet (same as the other static suite tools).
 NETLIFY record → `speed-alexjungean.netlify.app`. HTTP 301s to HTTPS.
 
 Measurement host DNS is separate: planned Worker custom domain
-`speed-measure.alexjungean.com`. Needs its own approval. See
-[MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
+`speed-measure.alexjungean.com`. Needs its own approval. Where to click
+(Netlify vs Cloudflare vs Google): [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
+Contract: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 
 ## Search Console
 
