@@ -2,11 +2,11 @@ import {
   CLIENT_PHASE_TIMEOUT_MS,
   DOWNLOAD_MAX_BYTES,
   DOWNLOAD_WARMUP_LAPS,
+  WARMUP_DOWNLOAD_BYTES,
   PHASE_MAX_MS,
   PING_SAMPLES,
   UPLOAD_MAX_BYTES,
   UPLOAD_REQUEST_MAX_BYTES,
-  WARMUP_DOWNLOAD_BYTES,
   WARMUP_UPLOAD_BYTES,
   type SessionResponse,
 } from "@/lib/contract";
@@ -137,6 +137,7 @@ async function readDownloadStream(
     now: () => number;
     phaseMaxMs: number | null;
     clientTimeoutMs: number;
+    maxBytes?: number | null;
     signal?: AbortSignal;
     onChunk?: (bytes: number, elapsedSeconds: number) => void;
   },
@@ -171,9 +172,14 @@ async function readDownloadStream(
       if (tFirst === null) {
         tFirst = arrived;
       }
-      bytes += value.byteLength;
+      const room = options.maxBytes != null ? options.maxBytes - bytes : value.byteLength;
+      const chunk = value.byteLength > room ? value.subarray(0, room) : value;
+      bytes += chunk.byteLength;
       const elapsedSeconds = (arrived - tFirst) / 1000;
       options.onChunk?.(bytes, elapsedSeconds);
+      if (options.maxBytes != null && bytes >= options.maxBytes) {
+        break;
+      }
       if (options.phaseMaxMs !== null && arrived - tFirst >= options.phaseMaxMs) {
         break;
       }
@@ -250,18 +256,21 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
     return response;
   }
 
-  async function discardDown(bytes: number): Promise<void> {
+  async function discardDown(bytes: number, stopAfterBytes?: number): Promise<void> {
     const response = await fetchDown(bytes);
     await readDownloadStream(response, {
       now,
       phaseMaxMs,
       clientTimeoutMs: CLIENT_PHASE_TIMEOUT_MS,
       signal: hooks.signal,
+      maxBytes: stopAfterBytes,
     });
   }
 
   hooks.onProgress?.({ phase: "warmup", bytes: 0, mbps: null, testsRemainingToday: remaining });
-  await discardDown(WARMUP_DOWNLOAD_BYTES);
+  // Full-file request so the Worker does not Range-slice. Assets answer Range
+  // with 200 and no Content-Length; slicing 3 MiB in the isolate blows Free CPU.
+  await discardDown(DOWNLOAD_MAX_BYTES, WARMUP_DOWNLOAD_BYTES);
   for (let lap = 0; lap < DOWNLOAD_WARMUP_LAPS; lap += 1) {
     await discardDown(downloadBytes);
   }

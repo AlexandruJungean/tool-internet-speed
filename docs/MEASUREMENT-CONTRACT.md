@@ -107,10 +107,12 @@ Do not store throughput next to the token, the IP, or the hash.
   cannot inflate Mbps.
   Static-asset requests do not spend the 10 ms Free CPU budget. The Worker
   only verifies the session, then `ASSETS.fetch()` (Range when `N` is below
-  the file size). If the asset returns `206`, pass the body through. JS
-  `limitBytes` is only a fallback for `N ≤ DOWNLOAD_JS_COPY_MAX_BYTES`
-  (256 KiB) when Range is ignored. A larger `N` without `206` is `503` —
-  do not copy the 3 MiB warmup or tens of mebibytes in JS.
+  the file size). If the asset returns `206`, pass the body through. Assets
+  often answer Range with `200` and no `Content-Length`. JS `limitBytes` is
+  only a fallback for `N ≤ DOWNLOAD_JS_COPY_MAX_BYTES` (256 KiB). The 3 MiB
+  warmup is not copied in the isolate: the Worker returns the asset stream
+  and the client stops after 3 MiB. `N` above the warmup without `206` is
+  `503`.
 - Stop at `N`. The client aborts at the time cap.
 - Direct `GET /payload.bin` is `404`.
 
@@ -168,7 +170,10 @@ origin, never `*`. No cookies.
 A complete **Free** Start uses one session and this order:
 
 1. `POST /session`
-2. Warmup `/down?bytes=3145728` (3 MiB, discarded; abort at `PHASE_MAX_MS`)
+2. Warmup `GET /down?bytes=` the full 25 MiB asset (no Range). The client
+   discards the first 3 MiB and cancels. Do not request `bytes=3145728`:
+   that partial is what the asset host answers with `200`, and slicing it
+   in the Worker can exceed the Free CPU cap.
 3. Discarded warmup lap `/down` 25 MiB (abort at `PHASE_MAX_MS`)
 4. Measurement `/down` 25 MiB (abort at `PHASE_MAX_MS` or when `DOWNLOAD_MAX_BYTES` arrive)
 5. Warmup `POST /up` 1 MiB (discarded)

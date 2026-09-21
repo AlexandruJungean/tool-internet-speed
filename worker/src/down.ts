@@ -1,4 +1,4 @@
-import { DOWNLOAD_JS_COPY_MAX_BYTES, DOWNLOAD_MAX_BYTES } from "./constants";
+import { DOWNLOAD_JS_COPY_MAX_BYTES, DOWNLOAD_MAX_BYTES, WARMUP_DOWNLOAD_BYTES } from "./constants";
 import { unavailableResponse } from "./rate-limit";
 import type { Env } from "./types";
 
@@ -27,7 +27,7 @@ function downloadHeaders(totalBytes: number): Headers {
   });
 }
 
-/** JS copy only as a last resort for small warmup bodies when Range is ignored. */
+/** JS copy only for small bodies when Range is ignored. Do not use this for the 3 MiB warmup. */
 export function limitBytes(source: ReadableStream<Uint8Array>, max: number): ReadableStream<Uint8Array> {
   const reader = source.getReader();
   let sent = 0;
@@ -84,7 +84,14 @@ export async function downloadFromAsset(env: Env, bytes: number): Promise<Respon
 
   const ranged = asset.status === 206;
   if (bytes < DOWNLOAD_MAX_BYTES && !ranged) {
-    if (bytes > DOWNLOAD_JS_COPY_MAX_BYTES) {
+    // Static assets often answer Range with 200 and no Content-Length. Copying
+    // the 3 MiB warmup in this isolate can exceed the Free 10 ms CPU cap, so
+    // hand the asset stream through and let the client stop. Larger partials
+    // stay 503 — do not read tens of MiB here.
+    if (bytes <= DOWNLOAD_JS_COPY_MAX_BYTES) {
+      return new Response(limitBytes(asset.body, bytes), { status: 200, headers: downloadHeaders(bytes) });
+    }
+    if (bytes > WARMUP_DOWNLOAD_BYTES) {
       try {
         await asset.body.cancel();
       } catch {
@@ -92,7 +99,7 @@ export async function downloadFromAsset(env: Env, bytes: number): Promise<Respon
       }
       return unavailableResponse();
     }
-    return new Response(limitBytes(asset.body, bytes), { status: 200, headers: downloadHeaders(bytes) });
+    return new Response(asset.body, { status: 200, headers: downloadHeaders(DOWNLOAD_MAX_BYTES) });
   }
 
   return new Response(asset.body, { status: 200, headers: downloadHeaders(bytes) });

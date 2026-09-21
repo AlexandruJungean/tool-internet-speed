@@ -104,7 +104,7 @@ describe("Worker /down", () => {
     expect((await response.arrayBuffer()).byteLength).toBe(64);
   });
 
-  it("does not JS-copy a 3 MiB warmup when Range is ignored", async () => {
+  it("passes the asset stream through for a 3 MiB warmup when Range is ignored", async () => {
     const assets = new MemoryAssets();
     assets.honorRange = false;
     const env = testEnv({ assets });
@@ -118,7 +118,9 @@ describe("Worker /down", () => {
       }),
       env,
     );
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Length")).toBe(String(DOWNLOAD_MAX_BYTES));
+    expect((await response.arrayBuffer()).byteLength).toBe(64);
   });
 
   it("does not expose the static payload path", async () => {

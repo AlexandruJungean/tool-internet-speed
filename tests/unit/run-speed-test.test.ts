@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { DOWNLOAD_WARMUP_LAPS, WARMUP_DOWNLOAD_BYTES } from "@/lib/contract";
+import { DOWNLOAD_MAX_BYTES, DOWNLOAD_WARMUP_LAPS, WARMUP_DOWNLOAD_BYTES } from "@/lib/contract";
 import { MeasurementError } from "@/lib/measurement-error";
 import { runSpeedTest } from "@/lib/run-speed-test";
 
 function isBdpWarmup(url: string): boolean {
-  return url.includes("/down") && url.includes(`bytes=${WARMUP_DOWNLOAD_BYTES}`);
+  return url.includes("/down") && url.includes(`bytes=${DOWNLOAD_MAX_BYTES}`);
 }
 
 function sessionJson() {
@@ -116,6 +116,8 @@ describe("runSpeedTest", () => {
     expect(result.latencyMs).toBe(0);
     expect(result.jitterMs).toBe(0);
     expect(fetchFn).toHaveBeenCalledTimes(11);
+    const firstDown = fetchFn.mock.calls.map((call) => String(call[0])).find((url) => url.includes("/down"));
+    expect(firstDown).toContain(`bytes=${DOWNLOAD_MAX_BYTES}`);
   });
 
   it("scores only the second full-size download", async () => {
