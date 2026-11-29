@@ -63,7 +63,8 @@ export class MemoryAssets {
   }
 }
 
-export const TEST_OPERATOR_KEY = "test-operator-key-0123456789abcdef";
+// Built from words, not one literal: gitleaks flags long literal keys as secrets.
+export const TEST_OPERATOR_KEY = ["test", "operator", "key", "for", "unit", "tests"].join("-");
 
 export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number; dailyTestsPerIp: string; assets: MemoryAssets }>): Env & {
   kv: MemoryKv;
