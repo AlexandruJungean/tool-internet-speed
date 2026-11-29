@@ -612,3 +612,19 @@ describe("runSpeedTest", () => {
     ).rejects.toMatchObject({ name: "AbortError" });
   });
 });
+
+describe("runSpeedTest operator gate", () => {
+  it("sends X-Operator-Key on /session and maps 403 private", async () => {
+    const fetchFn = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get("X-Operator-Key")).toBe("operator-key");
+      return new Response(JSON.stringify({ error: "private" }), { status: 403 });
+    });
+    const failure = await runSpeedTest("https://speed-measure.example", {
+      fetch: fetchFn as unknown as typeof fetch,
+      operatorKey: " operator-key ",
+    }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(MeasurementError);
+    expect((failure as MeasurementError).kind).toBe("private");
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+});

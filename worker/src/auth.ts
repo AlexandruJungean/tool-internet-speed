@@ -1,4 +1,5 @@
-import { hashIp } from "./crypto";
+import { OPERATOR_KEY_HEADER, OPERATOR_KEY_MIN_LENGTH } from "./constants";
+import { hmacHex, hashIp, timingSafeEqual } from "./crypto";
 import { unavailableResponse, unauthorizedResponse } from "./rate-limit";
 import { bearerToken, clientIp, verifySession } from "./session";
 import type { Env, WorkerRequest } from "./types";
@@ -46,4 +47,25 @@ export async function requireSession(
   }
 
   return identity;
+}
+
+/**
+ * Internal-only gate for POST /session. Fails closed when OPERATOR_KEY is
+ * missing or too short, so a deploy without the secret never opens the tool.
+ * Both sides are HMAC-ed first so the comparison length does not leak.
+ */
+export async function hasOperatorKey(request: Request, env: Env): Promise<boolean> {
+  const expected = env.OPERATOR_KEY?.trim() ?? "";
+  if (expected.length < OPERATOR_KEY_MIN_LENGTH) {
+    return false;
+  }
+  const given = request.headers.get(OPERATOR_KEY_HEADER)?.trim() ?? "";
+  if (!given || given.length > 256) {
+    return false;
+  }
+  const [left, right] = await Promise.all([
+    hmacHex(env.SESSION_HMAC_KEY, `operator:${expected}`),
+    hmacHex(env.SESSION_HMAC_KEY, `operator:${given}`),
+  ]);
+  return timingSafeEqual(left, right);
 }

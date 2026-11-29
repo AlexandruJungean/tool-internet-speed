@@ -79,6 +79,14 @@ export function unavailableResponse(): Response {
   });
 }
 
+/** Tool is internal-only: no or wrong operator key on POST /session. */
+export function privateResponse(): Response {
+  return new Response(JSON.stringify({ error: "private" }), {
+    status: 403,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 export function unauthorizedResponse(): Response {
   return new Response(JSON.stringify({ error: "unauthorized" }), {
     status: 401,

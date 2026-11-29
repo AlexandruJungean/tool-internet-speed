@@ -2,6 +2,12 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 const measure = "https://speed-measure.alexandrujungean.workers.dev";
 
+// The measurement host is internal-only; tests run as the operator. The key
+// lives only in component state, so type it once the page is loaded.
+async function enterKey(page: Page) {
+  await page.getByLabel("Access key (private tool)").fill("e2e-operator-key");
+}
+
 /** Wall time so fixture transfers are not quantized to 0–1 ms. */
 const TRANSFER_MS = 40;
 
@@ -80,6 +86,7 @@ async function mockMeasurement(
 test("Start is the first useful control and keyboard-activates", async ({ page }) => {
   await mockMeasurement(page);
   await page.goto("/");
+  await enterKey(page);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#222222");
   const start = page.getByRole("button", { name: "Start" });
@@ -111,6 +118,7 @@ test("a second Start replaces the previous colo, it does not average", async ({ 
 
   const start = page.getByRole("button", { name: "Start" });
   await page.goto("/");
+  await enterKey(page);
   await start.click();
   await expect(page.getByText(/for example IAD/)).toBeVisible();
   colo = "ORD";
@@ -141,6 +149,7 @@ test("daily cap shows an actionable rate-limited state", async ({ page }) => {
   });
 
   await page.goto("/");
+  await enterKey(page);
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.getByTestId("speed-test-error")).toHaveText(
     "Daily limit reached. Try again tomorrow.",
@@ -185,6 +194,7 @@ test("an upload failure keeps the download number", async ({ page }) => {
   });
 
   await page.goto("/");
+  await enterKey(page);
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.getByTestId("speed-test-error")).toBeVisible();
   await expect(page.getByText(/for example IAD/)).toBeVisible();
@@ -197,6 +207,7 @@ test("an upload failure keeps the download number", async ({ page }) => {
 test("a blocked measurement host shows an actionable error", async ({ page }) => {
   await page.route(`${measure}/**`, (route) => route.abort());
   await page.goto("/");
+  await enterKey(page);
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.getByTestId("speed-test-error")).toHaveText(
     "The measurement host is blocked. Try again later.",

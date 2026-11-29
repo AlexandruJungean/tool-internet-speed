@@ -5,6 +5,7 @@ export type MeasurementErrorKind =
   | "rate-limited-daily"
   | "rate-limited-burst"
   | "expired"
+  | "private"
   | "invalid";
 
 export type SpeedTestPartial = {
@@ -61,6 +62,8 @@ export function errorCopy(kind: MeasurementErrorKind): string {
       return "The test cap could not be checked. Try again later.";
     case "expired":
       return "The test session expired. Try Start again.";
+    case "private":
+      return "This tool is private. Enter a valid access key to run a test.";
     default:
       return "The test failed. Try Start again.";
   }
@@ -87,6 +90,9 @@ export async function errorFromResponse(response: Response): Promise<Measurement
       return new MeasurementError("rate-limited-daily", errorCopy("rate-limited-daily"), retry);
     }
     return new MeasurementError("rate-limited-burst", errorCopy("rate-limited-burst"), retry ?? 60);
+  }
+  if (response.status === 403 && body.error === "private") {
+    return new MeasurementError("private", errorCopy("private"));
   }
   if (response.status === 401) {
     return new MeasurementError("expired", errorCopy("expired"));

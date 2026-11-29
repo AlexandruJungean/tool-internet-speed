@@ -3,7 +3,7 @@ import { SESSION_TTL_MS } from "../../worker/src/constants";
 import { hashIp } from "../../worker/src/crypto";
 import { handleRequest } from "../../worker/src/index";
 import { verifySession } from "../../worker/src/session";
-import { testEnv, workerRequest } from "../helpers/worker-env";
+import { TEST_OPERATOR_KEY, testEnv, workerRequest } from "../helpers/worker-env";
 
 const origin = "https://speed.alexjungean.com";
 
@@ -139,5 +139,60 @@ describe("Worker session", () => {
     );
     expect(local.status).toBe(204);
     expect(local.headers.get("Access-Control-Allow-Origin")).toBe("http://localhost:3000");
+  });
+
+  describe("internal-only gate", () => {
+    const sessionUrl = "https://speed-measure.example/session";
+
+    it("returns 403 private without a key and spends no daily slot", async () => {
+      const env = testEnv();
+      const response = await handleRequest(
+        workerRequest(sessionUrl, { method: "POST", origin, ip: "198.51.100.30", operatorKey: null }),
+        env,
+      );
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: "private" });
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
+      expect(env.kv.store.size).toBe(0);
+    });
+
+    it("returns 403 private for a wrong key", async () => {
+      const env = testEnv();
+      const response = await handleRequest(
+        workerRequest(sessionUrl, { method: "POST", origin, ip: "198.51.100.31", operatorKey: `${TEST_OPERATOR_KEY}x` }),
+        env,
+      );
+      expect(response.status).toBe(403);
+      expect(env.kv.store.size).toBe(0);
+    });
+
+    it("fails closed when OPERATOR_KEY is unset or too short", async () => {
+      for (const configured of [undefined, "", "short-key"]) {
+        const env = { ...testEnv(), OPERATOR_KEY: configured };
+        const response = await handleRequest(
+          workerRequest(sessionUrl, { method: "POST", origin, ip: "198.51.100.32", operatorKey: configured ?? "" }),
+          env,
+        );
+        expect(response.status).toBe(403);
+      }
+    });
+
+    it("caps key guessing with the burst limiter", async () => {
+      const env = testEnv({ sessionLimit: 2 });
+      const statuses: number[] = [];
+      for (let i = 0; i < 3; i += 1) {
+        const response = await handleRequest(
+          workerRequest(sessionUrl, { method: "POST", origin, ip: "198.51.100.33", operatorKey: `guess-${i}` }),
+          env,
+        );
+        statuses.push(response.status);
+      }
+      expect(statuses).toEqual([403, 403, 429]);
+    });
+
+    it("allows X-Operator-Key in CORS preflight", async () => {
+      const response = await handleRequest(workerRequest(sessionUrl, { method: "OPTIONS", origin }), testEnv());
+      expect(response.headers.get("Access-Control-Allow-Headers")).toContain("X-Operator-Key");
+    });
   });
 });

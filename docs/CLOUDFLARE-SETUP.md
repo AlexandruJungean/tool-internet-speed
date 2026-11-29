@@ -9,7 +9,7 @@ upgrade to Workers Paid.
 | Origin | `https://speed-measure.alexandrujungean.workers.dev` |
 | Plan | **Free** ($0). Do not open **Usage → Upgrade**. |
 | KV | `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) bound as `RL` |
-| Secrets | `RATE_LIMIT_SALT`, `SESSION_HMAC_KEY` (dashboard only) |
+| Secrets | `RATE_LIMIT_SALT`, `SESSION_HMAC_KEY`, `OPERATOR_KEY` (dashboard only) |
 | Vars | `DAILY_TESTS_PER_IP=5` in `worker/wrangler.jsonc` (not Netlify). Stay at 5 or 3. Do not raise. |
 | Rate limits | `SESSION_RL` only (2 / 60 s) in `worker/wrangler.jsonc`. Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md). |
 
@@ -17,6 +17,25 @@ Live routes vs this repo: [CURRENT-STATE.md](CURRENT-STATE.md).
 
 The UI stays on Netlify. Do not add zone `alexjungean.com` and do not change
 that domain’s nameservers.
+
+## Internal-only access
+
+`POST /session` requires header `X-Operator-Key` equal to the Worker secret
+`OPERATOR_KEY` (at least 24 characters). Missing, short, or wrong keys get
+`403 {"error":"private"}` before any KV read or write, so strangers cannot
+spend the Free daily KV-write and request quota. Unset `OPERATOR_KEY` fails
+closed: nobody can run a test. Key guessing is capped by `SESSION_RL`.
+
+Set or rotate it before deploying the Worker:
+
+```bash
+openssl rand -base64 32   # copy the output
+npx wrangler secret put OPERATOR_KEY --config worker/wrangler.jsonc
+```
+
+In the UI, paste the key into **Access key**. It lives only in page memory
+(no localStorage, matching the cookie policy); let the browser's password
+manager remember it. A rejected key clears the field.
 
 ## Stay on Free
 

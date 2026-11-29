@@ -1,8 +1,8 @@
-import { requireIdentity, requireSession } from "./auth";
+import { hasOperatorKey, requireIdentity, requireSession } from "./auth";
 import { allowedOrigin, withCors } from "./cors";
 import { downloadFromAsset, parseDownloadBytes, PAYLOAD_ASSET } from "./down";
 import { discardUpload } from "./up";
-import { allowBurst, consumeDailyTest, rateLimitedResponse, unavailableResponse } from "./rate-limit";
+import { allowBurst, consumeDailyTest, privateResponse, rateLimitedResponse, unavailableResponse } from "./rate-limit";
 import { issueSessionToken, requestColo, sessionBody } from "./session";
 import type { Env, WorkerRequest } from "./types";
 
@@ -22,6 +22,16 @@ async function handleSession(request: WorkerRequest, env: Env): Promise<Response
   try {
     if (!(await allowBurst(env.SESSION_RL, identity.ipHash))) {
       return rateLimitedResponse("burst", 60);
+    }
+  } catch {
+    return unavailableResponse();
+  }
+
+  // Internal-only: checked after the burst limiter so key guessing is capped
+  // at the burst rate per IP, and before KV so strangers never spend KV writes.
+  try {
+    if (!(await hasOperatorKey(request, env))) {
+      return privateResponse();
     }
   } catch {
     return unavailableResponse();

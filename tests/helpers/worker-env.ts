@@ -63,6 +63,8 @@ export class MemoryAssets {
   }
 }
 
+export const TEST_OPERATOR_KEY = "test-operator-key-0123456789abcdef";
+
 export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number; dailyTestsPerIp: string; assets: MemoryAssets }>): Env & {
   kv: MemoryKv;
   sessionRl: MemoryRateLimit;
@@ -75,6 +77,7 @@ export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number
     RL: kv,
     RATE_LIMIT_SALT: "test-rate-limit-salt",
     SESSION_HMAC_KEY: "test-session-hmac-key",
+    OPERATOR_KEY: TEST_OPERATOR_KEY,
     DAILY_TESTS_PER_IP: overrides?.dailyTestsPerIp,
     SESSION_RL: sessionRl,
     ASSETS: assets,
@@ -86,9 +89,13 @@ export function testEnv(overrides?: Partial<{ kv: MemoryKv; sessionLimit: number
 
 export function workerRequest(
   url: string,
-  init: RequestInit & { ip?: string; colo?: string; origin?: string | null } = {},
+  init: RequestInit & { ip?: string; colo?: string; origin?: string | null; operatorKey?: string | null } = {},
 ): WorkerRequest {
   const headers = new Headers(init.headers);
+  const operatorKey = init.operatorKey === undefined ? TEST_OPERATOR_KEY : init.operatorKey;
+  if (operatorKey !== null && !headers.has("X-Operator-Key")) {
+    headers.set("X-Operator-Key", operatorKey);
+  }
   if (init.ip) {
     headers.set("CF-Connecting-IP", init.ip);
   }

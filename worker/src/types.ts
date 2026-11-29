@@ -15,6 +15,8 @@ export interface Env {
   RL: KvStore;
   RATE_LIMIT_SALT: string;
   SESSION_HMAC_KEY: string;
+  /** Wrangler secret. When set, POST /session requires a matching X-Operator-Key. Unset = fail closed. */
+  OPERATOR_KEY?: string;
   DAILY_TESTS_PER_IP?: string;
   SESSION_RL: RateLimiter;
   ASSETS: AssetFetcher;

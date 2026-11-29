@@ -40,4 +40,9 @@ export function isAllowedOrigin(origin: string): boolean {
 }
 
 export const CORS_METHODS = "GET, POST, OPTIONS";
-export const CORS_HEADERS = "Authorization, Content-Type";
+export const CORS_HEADERS = "Authorization, Content-Type, X-Operator-Key";
+
+/** Header carrying the operator access key on POST /session. */
+export const OPERATOR_KEY_HEADER = "X-Operator-Key";
+/** Shortest accepted OPERATOR_KEY secret. Shorter values fail closed. */
+export const OPERATOR_KEY_MIN_LENGTH = 24;

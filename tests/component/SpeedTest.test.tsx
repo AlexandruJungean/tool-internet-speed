@@ -1,8 +1,20 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SpeedTest } from "@/components/SpeedTest";
 import { MeasurementError } from "@/lib/measurement-error";
 import { runSpeedTest, type SpeedProgress, type SpeedTestResult } from "@/lib/run-speed-test";
+
+/** Renders, then types the operator key so Start is enabled (tool is internal-only). */
+function render(ui: ReactElement, options: { skipKey?: boolean } = {}) {
+  const result = rtlRender(ui);
+  if (!options.skipKey) {
+    fireEvent.change(screen.getByLabelText("Access key (private tool)"), {
+      target: { value: "operator-key-for-tests" },
+    });
+  }
+  return result;
+}
 
 const sample = (mbps: number, colo: string): SpeedTestResult => ({
   downloadMbps: mbps,
@@ -19,6 +31,29 @@ const sample = (mbps: number, colo: string): SpeedTestResult => ({
 });
 
 describe("SpeedTest", () => {
+  it("keeps Start disabled until an access key is entered, without browser storage", () => {
+    const runTest = vi.fn();
+    render(<SpeedTest measurementBaseUrl="https://speed-measure.example" runTest={runTest} />, { skipKey: true });
+    const start = screen.getByRole("button", { name: "Start" });
+    expect(start).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Access key (private tool)"), { target: { value: "abc" } });
+    expect(start).toBeEnabled();
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it("sends the typed access key and clears it when the host says private", async () => {
+    const runTest = vi.fn().mockRejectedValue(
+      new MeasurementError("private", "This tool is private. Enter a valid access key to run a test."),
+    ) as unknown as typeof runSpeedTest;
+    render(<SpeedTest measurementBaseUrl="https://speed-measure.example" runTest={runTest} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("speed-test-error")).toHaveTextContent("This tool is private.");
+    });
+    expect(vi.mocked(runTest).mock.calls[0]?.[1]?.operatorKey).toBe("operator-key-for-tests");
+    expect((screen.getByLabelText("Access key (private tool)") as HTMLInputElement).value).toBe("");
+  });
+
   it("activates Start with Enter when focused and replaces the previous result", async () => {
     const runTest = vi
       .fn()

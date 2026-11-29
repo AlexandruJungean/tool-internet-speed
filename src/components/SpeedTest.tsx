@@ -98,8 +98,10 @@ export function SpeedTest({
   runTest?: typeof runSpeedTest;
 }) {
   const hintId = useId();
+  const keyId = useId();
   const runId = useRef(0);
   const [state, setState] = useState<UiState>(idleState);
+  const [operatorKey, setOperatorKey] = useState("");
 
   async function start() {
     const id = ++runId.current;
@@ -115,6 +117,7 @@ export function SpeedTest({
 
     try {
       const result = await runTest(measurementBaseUrl, {
+        operatorKey,
         onProgress(progress) {
           if (id !== runId.current) {
             return;
@@ -147,6 +150,9 @@ export function SpeedTest({
         return;
       }
       const kind = error instanceof MeasurementError ? error.kind : "invalid";
+      if (kind === "private") {
+        setOperatorKey("");
+      }
       const partial = resultFromPartial(error);
       setState((current) => ({
         status: kind.startsWith("rate-limited") ? "rate-limited" : "error",
@@ -181,11 +187,30 @@ export function SpeedTest({
 
   return (
     <div className="flex max-w-3xl flex-col items-start gap-6">
+      <div className="flex flex-col gap-1">
+        <label htmlFor={keyId} className="text-xs text-text-muted">
+          Access key (private tool)
+        </label>
+        <input
+          id={keyId}
+          type="password"
+          autoComplete="current-password"
+          spellCheck={false}
+          maxLength={256}
+          value={operatorKey}
+          disabled={running}
+          // Kept in memory only: the cookie policy promises no localStorage.
+          // The browser's password manager can remember it instead.
+          onChange={(event) => setOperatorKey(event.target.value)}
+          className="min-h-11 w-72 max-w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        />
+      </div>
+
       <button
         type="button"
         className={startButtonClass}
         onClick={() => void start()}
-        disabled={running}
+        disabled={running || !operatorKey.trim()}
         aria-describedby={hintId}
       >
         Start

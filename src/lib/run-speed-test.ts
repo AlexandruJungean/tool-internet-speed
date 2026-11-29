@@ -35,6 +35,8 @@ export type SpeedTestHooks = {
   signal?: AbortSignal;
   onProgress?: (progress: SpeedProgress) => void;
   resourceTiming?: (url: string) => ResourceTimingSample | null;
+  /** Operator access key. The measurement host is internal-only. */
+  operatorKey?: string;
 };
 
 export type SpeedTestResult = {
@@ -219,7 +221,10 @@ async function runOnce(baseUrl: string, hooks: SpeedTestHooks): Promise<SpeedTes
   try {
     sessionResponse = await fetchFn(measurementUrl(baseUrl, "/session"), {
       method: "POST",
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        ...(hooks.operatorKey?.trim() ? { "X-Operator-Key": hooks.operatorKey.trim() } : {}),
+      },
       signal: hooks.signal,
     });
   } catch (error) {
