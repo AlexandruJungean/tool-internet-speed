@@ -41,8 +41,6 @@ host is Cloudflare Worker `speed-measure` per
 1. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md) — live IDs and leftovers
 2. [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md) — caps, Mbps, latency, rate limits, cost
 
-Handoff for a new chat: [START-PROMPT.md](START-PROMPT.md).
-
 Other `docs/` files are supporting (product, UX, deploy, suite chrome, legal
 footer). Do not recopy chrome from `tool-compression`. Do not delete legal
 pages. If a supporting doc disagrees with the two files above, believe those.

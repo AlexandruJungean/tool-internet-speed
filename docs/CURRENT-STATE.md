@@ -98,5 +98,3 @@ Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md).
 3. After further Worker deploys: `npm run worker:smoke`.
 4. Do not move `alexjungean.com` nameservers. Vanity `speed-measure.alexjungean.com` stays postponed.
 5. Do not add Workers Paid.
-
-Handoff for a new chat: copy `START-PROMPT.md`.
