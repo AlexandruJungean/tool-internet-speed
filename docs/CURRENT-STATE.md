@@ -11,12 +11,11 @@ Do not recopy suite chrome. Do not delete legal pages.
 | Item | Status |
 |---|---|
 | GitHub | private `AlexandruJungean/tool-internet-speed` |
-| Local path | `~/projects/tool-internet-speed` |
 | origin | `https://github.com/AlexandruJungean/tool-internet-speed.git` |
 | Suite chrome | already copied from `tool-compression` — do not recopy |
 | App (repo + UI) | Next.js 16 static export; Start UI scores download + upload + ping; one 1200×630 OG PNG |
 | Worker (repo) | `worker/` — `/health`, `/session`, `/down`, `/up`, `/ping`, CORS, KV GET+PUT daily cap, `SESSION_RL` only |
-| Netlify site | `speed-alexjungean` (`d83091cf-ae85-453a-8c5e-1bb0f66b819d`) |
+| Netlify site | `speed-alexjungean` |
 | Production URL | `https://speed.alexjungean.com` |
 | Default host URL | `https://speed-alexjungean.netlify.app` |
 | Published UI | `6aae86eb3851a70008597ef1` (2026-09-19T12:58:47Z) — download · upload · ping + OG |
@@ -24,8 +23,8 @@ Do not recopy suite chrome. Do not delete legal pages.
 | Git-triggered builds | connected (UI only; does not deploy the Worker) |
 | GitHub Actions | `.github/workflows/ci.yml` — gitleaks + quality/e2e; SHA-pinned; no deploy |
 | Measurement host | `https://speed-measure.alexandrujungean.workers.dev` — `/health` 204, `/session`, `/down`, `/up`, `/ping` live; `/payload.bin` 404 |
-| Worker version | `f428435d-3c25-4e98-917b-1eec5d9665a1` (2026-09-19; `DAILY_TESTS_PER_IP=5`) |
-| Worker / KV / secrets | `speed-measure` / `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) as `RL` / `RATE_LIMIT_SALT` + `SESSION_HMAC_KEY` |
+| Worker version | deployed 2026-09-19; `DAILY_TESTS_PER_IP=5` |
+| Worker / KV / secrets | `speed-measure` / `speed-measure-rl` as `RL` / `RATE_LIMIT_SALT` + `SESSION_HMAC_KEY` |
 | Workers plan | **Free**. Do not upgrade to Paid. |
 | Vanity measure host | postponed |
 | Search Console | **Done.** DNS TXT + Verify + sitemap `https://speed.alexjungean.com/sitemap.xml` |

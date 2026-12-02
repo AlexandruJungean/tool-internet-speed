@@ -8,7 +8,7 @@
 | Production | `https://speed.alexjungean.com` |
 | Measurement | `https://speed-measure.alexandrujungean.workers.dev` |
 
-Netlify site: `speed-alexjungean` (`d83091cf-ae85-453a-8c5e-1bb0f66b819d`).  
+Netlify site: `speed-alexjungean`.  
 Admin: <https://app.netlify.com/projects/speed-alexjungean>
 
 The UI is a static export (`output: "export"`). Throughput never runs inside a

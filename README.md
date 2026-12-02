@@ -1,60 +1,97 @@
 # Internet Speed Test
 
-A public browser speed test: download, upload, and HTTP latency from one
-Start action on Workers Free. It is a Jungean Tool, not an Ookla clone and
-not a certified ISP lab result.
+Measure download speed, upload speed, and latency from the browser with one Start button. No account.
 
-**Production UI:** <https://speed.alexjungean.com>  
-**Measurement host:** <https://speed-measure.alexandrujungean.workers.dev>  
-**Local WSL path:** `~/projects/tool-internet-speed`  
-**GitHub:** `https://github.com/AlexandruJungean/tool-internet-speed.git`  
-**Status:** Live IDs and leftovers:
-[docs/CURRENT-STATE.md](docs/CURRENT-STATE.md). Stay on Workers Free. Do
-not add Paid.
+**Live:** <https://speed.alexjungean.com>
 
-> Start a test. See download, upload, and ping.
+## What it does
 
-## Product
+- Reports download and upload in Mbps and latency in milliseconds, with jitter from the same ping samples.
+- Runs the whole test from a single Start action on the homepage.
+- States its limits plainly: it measures the path from your browser to one Cloudflare edge location. It is not
+  a multi-server ISP lab and not a certified result.
 
-- Homepage is the tool. One Start control. No account.
-- Report download Mbps, upload Mbps, and latency (ms). Jitter from the same
-  ping samples.
-- Honest limits: one Cloudflare edge, browser-based, not a multi-server ISP lab.
-- Rate-limit tests. Stay on Workers Free (1 MiB `/up` discard, 25 MiB `/down`).
-- Suite chrome from `tool-compression`. List on
-  [alexjungean.com/tools](https://alexjungean.com/tools) as **Open** when you
-  want the public row.
+## How it works
 
-## Out of scope
+The interface is a static Next.js site on Netlify. Netlify Functions have short timeouts and small bodies, so
+they cannot serve a real throughput test; the bytes are served by a separate Cloudflare Worker in `worker/`.
 
-Accounts, history, Ookla/ISP certification, a worldwide server map, VPN/ISP
-naming, Netlify Function throughput, Workers Paid ($5 / month).
+```text
+browser
+-> Start
+-> POST /session   (Worker + KV: rate limit, signed session token)
+-> GET  /down      (warm-up laps, then a scored 25 MiB download)
+-> POST /up        (1 MiB posts, stream-discarded, up to 48 MiB or 8 s)
+-> GET  /ping x 5  (HTTP round-trip time; first sample discarded, median of the rest)
+-> render download Mbps + upload Mbps + latency ms
+```
+
+- A public speed test is an egress amplifier, so every test starts with a session. The Worker issues a
+  short-lived token signed with HMAC-SHA256 and bound to a hash of the client IP; `/down`, `/up`, and `/ping`
+  require it.
+- Tests are capped per hashed IP per UTC day, and the limiter fails closed.
+- The measurement host is designed to stay inside the Cloudflare Workers free plan, including its 10 ms CPU
+  limit: downloads are a static asset and uploads are discarded as they stream.
+- Throughput results are not stored next to the token, the IP, or its hash.
 
 ## Stack
 
-Next.js App Router, TypeScript, Tailwind CSS, Netlify for the UI. Measurement
-host is Cloudflare Worker `speed-measure` per
-`docs/MEASUREMENT-CONTRACT.md`. Git origin stays HTTPS.
+Next.js App Router, TypeScript, and Tailwind CSS on Netlify for the interface; a Cloudflare Worker with KV for
+measurement. Tests use Vitest and Playwright. CI runs gitleaks, lint, type checks, tests, the build, and the
+end-to-end suite on every push, with actions pinned by commit SHA.
 
-## Source of truth
+## Run locally
 
-1. [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md) — live IDs and leftovers
-2. [docs/MEASUREMENT-CONTRACT.md](docs/MEASUREMENT-CONTRACT.md) — caps, Mbps, latency, rate limits, cost
-
-Other `docs/` files are supporting (product, UX, deploy, suite chrome, legal
-footer). Do not recopy chrome from `tool-compression`. Do not delete legal
-pages. If a supporting doc disagrees with the two files above, believe those.
+Requires Node 22 or newer.
 
 ```bash
-cd ~/projects/tool-internet-speed
 npm install
 npm run dev
 ```
 
-Local UI: <http://localhost:3000>
+The interface runs at <http://localhost:3000>. To run the measurement Worker locally:
 
-Required scripts: `lint`, `typecheck`, `test`, `test:e2e`, `build`.
-Worker: `worker:assets`, `worker:dev`, `worker:deploy`.
-CI: `.github/workflows/ci.yml` (gitleaks + quality/e2e, SHA-pinned, no deploy).
+```bash
+npm run worker:dev
+```
 
-Do not move `alexjungean.com` nameservers. Do not add Workers Paid.
+Checks:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+## Documentation
+
+| Doc | What it covers |
+|---|---|
+| [Measurement contract](docs/MEASUREMENT-CONTRACT.md) | Routes, caps, how Mbps and latency are computed, rate limits, cost |
+| [Architecture](docs/ARCHITECTURE.md) | Runtime flow and why the measurement host is a Worker |
+| [Security and privacy](docs/SECURITY-AND-PRIVACY.md) | What is collected and what is not |
+| [Product spec](docs/PRODUCT-SPEC.md) | Scope |
+| [Testing](docs/TESTING-AND-QUALITY.md) | Test suite and release checks |
+
+## Limits
+
+One edge location, browser-based, HTTP latency rather than ICMP ping. Not included: accounts, history, a
+worldwide server map, and ISP certification.
+
+## Related tools
+
+Part of a set of free browser tools listed at [alexjungean.com/tools](https://alexjungean.com/tools):
+
+- [QR Generator](https://qr.alexjungean.com) ([source](https://github.com/AlexandruJungean/tool-qr-generator))
+- [File Compression](https://compress.alexjungean.com) ([source](https://github.com/AlexandruJungean/tool-compression))
+- [File Conversion](https://convert.alexjungean.com) ([source](https://github.com/AlexandruJungean/tool-conversion))
+- [Password Generator](https://password.alexjungean.com) ([source](https://github.com/AlexandruJungean/tool-password-generator))
+
+## License
+
+Proprietary. The source is public so it can be read and reviewed; copying, modifying, or reusing it needs
+written permission. See [LICENSE](LICENSE).
+
+Built by [Alexandru Jungean](https://alexjungean.com).

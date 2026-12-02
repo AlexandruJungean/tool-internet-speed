@@ -8,7 +8,7 @@ upgrade to Workers Paid.
 | Worker | `speed-measure` |
 | Origin | `https://speed-measure.alexandrujungean.workers.dev` |
 | Plan | **Free** ($0). Do not open **Usage → Upgrade**. |
-| KV | `speed-measure-rl` (`f35e8100543842678630a85921ac07e2`) bound as `RL` |
+| KV | `speed-measure-rl` bound as `RL` |
 | Secrets | `RATE_LIMIT_SALT`, `SESSION_HMAC_KEY`, `OPERATOR_KEY` (dashboard only) |
 | Vars | `DAILY_TESTS_PER_IP=5` in `worker/wrangler.jsonc` (not Netlify). Stay at 5 or 3. Do not raise. |
 | Rate limits | `SESSION_RL` only (2 / 60 s) in `worker/wrangler.jsonc`. Numbers: [MEASUREMENT-CONTRACT.md](MEASUREMENT-CONTRACT.md). |
